@@ -19,7 +19,7 @@ Runs:       start <type> [--input JSON] [--tenant T] [--key K]
 Schedules:  schedules list | schedules add --cron "<expr>" --type <workflow> [--input JSON] [--id ID]
             schedules remove <id> | schedules enable <id> | schedules disable <id>
 Worker:     worker [--concurrency N] [--tenant T] [--fake-log-db]
-Tools:      verify <workflow> [--input JSON] [--json]
+Tools:      verify <workflow> [--input JSON] [--signals JSON] [--parallel N] [--json]
             lint [paths...] [--json]
             check-compat [--type T] [--limit N] [--workflows module.ts]
             explain <runId>
@@ -42,6 +42,8 @@ const { values: opts, positionals } = parseArgs({
     workflows: { type: "string" },
     json: { type: "boolean" },
     "fake-log-db": { type: "boolean" },
+    signals: { type: "string" },
+    parallel: { type: "string" },
     help: { type: "boolean", short: "h" },
   },
 });
