@@ -42,7 +42,7 @@ export interface WorkerOptions {
   concurrency?: number;
   leaseMs?: number;
   pollMs?: number;
-  /** Only claim tasks of this tenant (null = all tenants). */
+  /** Only claim tasks of this tenant: an exact id, or a LIKE pattern such as "acme-%" (null = all). */
   tenantId?: string | null;
   kinds?: TaskKind[];
   timerScale?: number;

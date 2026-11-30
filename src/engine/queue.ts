@@ -16,7 +16,7 @@
  * limit, and tenants with fewer tasks in flight are served first.
  */
 import { LeaseLostError } from "../core/errors.ts";
-import type { Queryable, Tx } from "../db/pool.ts";
+import { withTx, type Pool, type Queryable, type Tx } from "../db/pool.ts";
 
 export type TaskKind = "workflow_task" | "activity_task" | "timer";
 export const ALL_TASK_KINDS: TaskKind[] = ["workflow_task", "activity_task", "timer"];
@@ -69,29 +69,50 @@ export interface ClaimOptions {
   defaultTenantLimit: number;
 }
 
-export async function claimTask(db: Queryable, o: ClaimOptions): Promise<TaskRow | null> {
-  const res = await db.query<TaskRow>(
-    `WITH busy AS (
-       SELECT tenant_id, count(*)::int AS n FROM tasks WHERE lease_owner IS NOT NULL GROUP BY tenant_id
-     ), candidate AS (
-       SELECT t.task_id, t.run_at AS due_at FROM tasks t
+/**
+ * Claims one task in a short transaction:
+ *  1. pick a candidate: due, unleased, its tenant under its limit, least-busy tenant first,
+ *     skipping rows other workers have locked (SKIP LOCKED);
+ *  2. take a per-tenant advisory lock and RE-COUNT that tenant's leases. Step 1 alone is racy:
+ *     two workers could both see "0 of 1 in use" and both claim. The advisory lock serialises
+ *     the check-then-lease for one tenant, so the limit is exact; other tenants are unaffected;
+ *  3. set the lease and commit.
+ */
+export async function claimTask(pool: Pool, o: ClaimOptions): Promise<TaskRow | null> {
+  return withTx(pool, async (tx) => {
+    const picked = await tx.query<{ task_id: string; tenant_id: string; lim: number }>(
+      `WITH busy AS (
+         SELECT tenant_id, count(*)::int AS n FROM tasks WHERE lease_owner IS NOT NULL GROUP BY tenant_id
+       )
+       SELECT t.task_id, t.tenant_id, coalesce(tn.max_concurrency, $3)::int AS lim FROM tasks t
        LEFT JOIN busy b ON b.tenant_id = t.tenant_id
        LEFT JOIN tenants tn ON tn.tenant_id = t.tenant_id
        WHERE t.lease_owner IS NULL
          AND t.run_at <= now()
-         AND ($3::text IS NULL OR t.tenant_id = $3)
-         AND t.kind = ANY($4::text[])
-         AND coalesce(b.n, 0) < coalesce(tn.max_concurrency, $5)
+         AND ($1::text IS NULL OR t.tenant_id = $1 OR t.tenant_id LIKE $1)
+         AND t.kind = ANY($2::text[])
+         AND coalesce(b.n, 0) < coalesce(tn.max_concurrency, $3)
        ORDER BY coalesce(b.n, 0), t.run_at, t.task_id
        LIMIT 1
-       FOR UPDATE OF t SKIP LOCKED
-     )
-     UPDATE tasks SET lease_owner = $1, lease_expires_at = now() + $2::float8 * interval '1 millisecond'
-     FROM candidate WHERE tasks.task_id = candidate.task_id
-     RETURNING tasks.*, (extract(epoch FROM (clock_timestamp() - candidate.due_at)) * 1000)::float8 AS schedule_to_start_ms`,
-    [o.workerId, o.leaseMs, o.tenantId, o.kinds, o.defaultTenantLimit],
-  );
-  return res.rows[0] ?? null;
+       FOR UPDATE OF t SKIP LOCKED`,
+      [o.tenantId, o.kinds, o.defaultTenantLimit],
+    );
+    const candidate = picked.rows[0];
+    if (!candidate) return null;
+    await tx.query("SELECT pg_advisory_xact_lock(hashtext('steadfast-tenant:' || $1))", [candidate.tenant_id]);
+    const inUse = await tx.query<{ n: number }>(
+      "SELECT count(*)::int AS n FROM tasks WHERE tenant_id = $1 AND lease_owner IS NOT NULL",
+      [candidate.tenant_id],
+    );
+    if (inUse.rows[0]!.n >= candidate.lim) return null; // lost the race for the last slot
+    const res = await tx.query<TaskRow>(
+      `UPDATE tasks SET lease_owner = $2, lease_expires_at = now() + $3::float8 * interval '1 millisecond'
+       WHERE task_id = $1
+       RETURNING *, (extract(epoch FROM (clock_timestamp() - run_at)) * 1000)::float8 AS schedule_to_start_ms`,
+      [candidate.task_id, o.workerId, o.leaseMs],
+    );
+    return res.rows[0] ?? null;
+  });
 }
 
 /** Acknowledges (deletes) a task we own. Must run inside the transaction that records the result. */
