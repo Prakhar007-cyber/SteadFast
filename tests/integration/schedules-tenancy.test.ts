@@ -38,8 +38,9 @@ describe("schedules, idempotency and tenancy", () => {
       "UPDATE schedules SET next_run_at = now() - interval '1 second' WHERE schedule_id = $1",
       [s.schedule_id],
     );
-    const started = await Promise.all(Array.from({ length: 8 }, () => te!.engine.schedules.tick()));
-    expect(started.reduce((a, b) => a + b, 0)).toBe(1);
+    // tick() serves every tenant, so its return value can include other tests' leftover schedules
+    // that are due again; count this tenant's runs instead.
+    await Promise.all(Array.from({ length: 8 }, () => te!.engine.schedules.tick()));
     const runs = await te.engine.list({ tenantId: te.tenant, workflowType: "hello" });
     expect(runs).toHaveLength(1);
     const [after] = (await te.engine.schedules.list(te.tenant)).filter((x) => x.schedule_id === s.schedule_id);
@@ -47,6 +48,7 @@ describe("schedules, idempotency and tenancy", () => {
     expect(after!.next_run_at.getTime()).toBeGreaterThan(Date.now());
     te.worker();
     expect((await te.engine.waitForResult(runs[0]!.run_id)).result).toBe("tick");
+    await te.engine.schedules.remove(s.schedule_id); // leave nothing that becomes due later
   });
 
   it("a worker's periodic tick starts scheduled runs", async () => {
