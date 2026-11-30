@@ -7,6 +7,7 @@ import { loadConfig } from "../config.ts";
 import { migrate } from "../db/migrate.ts";
 import { createPool, type Pool } from "../db/pool.ts";
 import { checkCompat, formatCompat } from "../tools/checkCompat.ts";
+import { explainRun } from "../tools/explain.ts";
 import { formatLint, lintPaths } from "../tools/lint.ts";
 import { verifyWorkflow, type VerifyReport } from "../tools/verify.ts";
 import { c, ms, table } from "./format.ts";
@@ -60,6 +61,12 @@ export async function runTool(name: string, args: string[], opts: CliOptions): P
       );
       console.log(opts.json ? JSON.stringify(report, null, 2) : formatCompat(report));
       return report.incompatible > 0 ? 1 : 0;
+    }
+    case "explain": {
+      const runId = args[0];
+      if (!runId) throw new Error("usage: steadfast explain <runId>");
+      console.log(await withPool(2, (pool) => explainRun(pool, runId)));
+      return 0;
     }
     default:
       console.error(`unknown tool "${name}"`);
