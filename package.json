@@ -1,0 +1,45 @@
+{
+  "name": "steadfast",
+  "version": "0.1.0",
+  "description": "A durable workflow engine on Postgres with built-in crash verification, determinism linting, deploy compatibility checks and run explanations.",
+  "type": "module",
+  "main": "src/index.ts",
+  "bin": {
+    "steadfast": "bin/steadfast.mjs"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "tsx watch src/api/server.ts",
+    "start": "tsx src/api/server.ts",
+    "worker": "tsx src/cli/index.ts worker",
+    "steadfast": "tsx src/cli/index.ts",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "typecheck": "tsc --noEmit",
+    "lint:code": "eslint src tests scripts",
+    "format": "prettier --write .",
+    "chaos": "tsx scripts/chaos.ts",
+    "bench": "tsx scripts/bench.ts",
+    "compat-demo": "tsx scripts/compat-demo.ts"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "express": "^5.3.0",
+    "pg": "^8.23.1",
+    "tsx": "^4.23.15",
+    "typescript": "~5.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
+    "@types/node": "^26.6.11",
+    "@types/pg": "^8.23.1",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  }
+}

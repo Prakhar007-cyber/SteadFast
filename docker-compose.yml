@@ -1,0 +1,23 @@
+# Postgres for Steadfast. It is the only infrastructure the engine needs:
+# it stores histories, acts as the task queue (FOR UPDATE SKIP LOCKED) and holds schedules.
+# Port 5433 on the host so it does not clash with a locally installed Postgres on 5432.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: steadfast
+      POSTGRES_PASSWORD: steadfast
+      POSTGRES_DB: steadfast
+    ports:
+      - "5433:5432"
+    volumes:
+      - ./docker/init-test-db.sql:/docker-entrypoint-initdb.d/init-test-db.sql:ro
+      - steadfast-pg:/var/lib/postgresql/data
+    command: ["postgres", "-c", "max_connections=200"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U steadfast"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+volumes:
+  steadfast-pg:
