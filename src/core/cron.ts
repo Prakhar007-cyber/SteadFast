@@ -29,7 +29,7 @@ function parseField(text: string, [min, max]: [number, number]): Set<number> {
       hi = b === undefined ? (stepText === undefined ? lo : max) : Number(b);
     }
     if (![lo, hi, step].every(Number.isInteger) || lo < min || hi > max || lo > hi || step < 1) {
-      throw new Error(`invalid cron field "${text}" (allowed ${min}-${max})`);
+      throw new InvalidCronError(`invalid cron field "${text}" (allowed ${min}-${max})`);
     }
     for (let v = lo; v <= hi; v += step) out.add(v);
   }
@@ -41,11 +41,11 @@ export function parseCron(expr: string): CronSpec {
   if (every) {
     const unit = { s: 1_000, m: 60_000, h: 3_600_000 }[every[2] as "s" | "m" | "h"];
     const ms = Number(every[1]) * unit;
-    if (ms <= 0) throw new Error("@every interval must be positive");
+    if (ms <= 0) throw new InvalidCronError("@every interval must be positive");
     return { kind: "every", ms };
   }
   const parts = expr.trim().split(/\s+/);
-  if (parts.length !== 5) throw new Error(`cron "${expr}" must have 5 fields or be "@every <n>s|m|h"`);
+  if (parts.length !== 5) throw new InvalidCronError(`cron "${expr}" must have 5 fields or be "@every <n>s|m|h"`);
   const [minute, hour, dom, month, dow] = parts.map((p, i) => parseField(p, RANGES[i]!));
   if (dow!.has(7)) dow!.add(0); // 7 and 0 both mean Sunday
   return { kind: "cron", minute: minute!, hour: hour!, dom: dom!, month: month!, dow: dow!, domStar: parts[2] === "*", dowStar: parts[4] === "*" };
@@ -66,5 +66,9 @@ export function nextFireTime(expr: string, after: Date): Date {
     if (dayOk && spec.month.has(t.getUTCMonth() + 1) && spec.hour.has(t.getUTCHours()) && spec.minute.has(t.getUTCMinutes())) return t;
     t.setUTCMinutes(t.getUTCMinutes() + 1);
   }
-  throw new Error(`cron "${expr}" never fires within a year`);
+  throw new InvalidCronError(`cron "${expr}" never fires within a year`);
+}
+
+export class InvalidCronError extends Error {
+  override name = "InvalidCronError";
 }
