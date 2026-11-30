@@ -51,6 +51,17 @@ tuning and real activity latency. Re-run the script to regenerate this file.
 | 1 | 55 | 38.1s | 693ms | true |
 | 4 | 55 | 9.2s | 167ms | true |
 
+## Notes
+
+- Throughput varies from run to run on this laptop (roughly +-30%), because Postgres (inside the Docker VM),
+  the worker processes and this benchmark driver all share the same 8 logical cores. The wall time also
+  includes inserting the 300 runs, which happens while the workers are already draining the queue.
+- An earlier version of the claim query took a per-tenant advisory lock on every claim. With every
+  benchmark run in one tenant, that serialised all claims and measured 19 / 27 / 24 workflows/s for
+  1 / 2 / 4 processes. Taking that lock only for tenants with an explicit limit produced the table above.
+- Recovery time is roughly lease duration + up to one reaper interval: a crashed worker's task is
+  invisible to other workers until its lease expires and the reaper (every 1s) frees it.
+
 ## Raw output
 
 ```json
