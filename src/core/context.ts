@@ -57,6 +57,8 @@ export class WorkflowContext {
   private readonly versionMarkers = new Map<string, number>();
   private readonly recordedTimeouts = new Set<number>();
   private readonly compensations: { cmdId: number; fn: () => Promise<unknown> }[] = [];
+  /** cmdId of the compensation currently running (tags its activities for the explain tool). */
+  private compensating: number | null = null;
   private appliedCount = 0;
   private currentTimeMs: number;
   private readonly rng: () => number;
@@ -86,7 +88,10 @@ export class WorkflowContext {
     const cmdId = this.issue(
       `activity "${name}"`,
       (e) => e.type === "ActivityScheduled" && e.payload.name === name,
-      (id) => ({ type: "ActivityScheduled", payload: { cmdId: id, name, input: input ?? null, options: opts } }),
+      (id) => ({
+        type: "ActivityScheduled",
+        payload: { cmdId: id, name, input: input ?? null, options: opts, ...(this.compensating !== null ? { compensationFor: this.compensating } : {}) },
+      }),
     );
     return this.promiseFor<T>(cmdId);
   }
@@ -229,12 +234,15 @@ export class WorkflowContext {
     for (const comp of [...this.compensations].reverse()) {
       let ok = true;
       let error: ErrorInfo | undefined;
+      this.compensating = comp.cmdId;
       try {
         await comp.fn();
       } catch (err) {
         if (err instanceof NonDeterminismError) throw err;
         ok = false;
         error = toErrorInfo(err);
+      } finally {
+        this.compensating = null;
       }
       this.issue(
         `compensation done for #${comp.cmdId}`,
