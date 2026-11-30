@@ -6,6 +6,7 @@
 import { loadConfig } from "../config.ts";
 import { migrate } from "../db/migrate.ts";
 import { createPool, type Pool } from "../db/pool.ts";
+import { checkCompat, formatCompat } from "../tools/checkCompat.ts";
 import { formatLint, lintPaths } from "../tools/lint.ts";
 import { verifyWorkflow, type VerifyReport } from "../tools/verify.ts";
 import { c, ms, table } from "./format.ts";
@@ -51,6 +52,14 @@ export async function runTool(name: string, args: string[], opts: CliOptions): P
       const result = lintPaths(args.length > 0 ? args : ["src/workflows"]);
       console.log(opts.json ? JSON.stringify(result, null, 2) : formatLint(result));
       return result.errors > 0 ? 1 : 0;
+    }
+    case "check-compat": {
+      const registry = await loadRegistry(opts.workflows);
+      const report = await withPool(4, (pool) =>
+        checkCompat({ db: pool, registry, workflowType: opts.type, tenantId: opts.tenant, limit: Number(opts.limit ?? 100) }),
+      );
+      console.log(opts.json ? JSON.stringify(report, null, 2) : formatCompat(report));
+      return report.incompatible > 0 ? 1 : 0;
     }
     default:
       console.error(`unknown tool "${name}"`);
