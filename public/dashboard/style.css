@@ -1,0 +1,265 @@
+/*
+ * public/dashboard/style.css
+ * Page layout: header, metric tiles, banners, filters and the run list. Colours come from tokens.css.
+ */
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font:
+    14px/1.45 system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+}
+h1,
+h2,
+h3 {
+  margin: 0;
+  font-weight: 600;
+}
+code,
+pre,
+.mono {
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+a {
+  color: var(--accent);
+}
+button {
+  font: inherit;
+  color: inherit;
+}
+
+.top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 20px;
+}
+.brand {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.brand h1 {
+  font-size: 18px;
+}
+.sub {
+  color: var(--muted);
+}
+.logo {
+  width: 14px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--accent);
+  align-self: center;
+}
+.live {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.pulse {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.pulse.down {
+  background: var(--bad);
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+  gap: 10px;
+  padding: 0 20px 14px;
+}
+.tile {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+.tile .k {
+  color: var(--muted);
+  font-size: 12px;
+}
+.tile .v {
+  font-size: 20px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.tile .v small {
+  font-size: 12px;
+  color: var(--muted);
+  font-weight: 400;
+}
+
+.banner {
+  margin: 0 20px 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.banner.error {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.banner.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  margin: 0 0 14px;
+  white-space: pre-wrap;
+}
+
+.layout {
+  display: grid;
+  grid-template-columns: 360px 1fr;
+  gap: 14px;
+  padding: 0 20px 20px;
+  align-items: start;
+}
+.runs,
+.detail {
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-width: 0;
+}
+.filters {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.filters label {
+  display: grid;
+  gap: 3px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.filters select,
+.filters input {
+  font: inherit;
+  color: var(--text);
+  background: var(--panel-2);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 5px 6px;
+  min-width: 0;
+}
+.runList {
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  max-height: calc(100vh - 230px);
+  overflow-y: auto;
+}
+.runList li + li {
+  margin-top: 2px;
+}
+.runBtn {
+  width: 100%;
+  text-align: left;
+  background: none;
+  border: 0;
+  border-radius: 6px;
+  padding: 8px 10px;
+  cursor: pointer;
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 2px 10px;
+  align-items: center;
+}
+.runBtn:hover {
+  background: var(--panel-2);
+}
+.runBtn.sel {
+  background: var(--accent-soft);
+}
+.runBtn .t {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runBtn .id,
+.runBtn .when {
+  grid-column: 2 / 4;
+  color: var(--muted);
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.runBtn .dur {
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  grid-row: 1 / 3;
+}
+.empty {
+  padding: 40px 24px;
+  color: var(--muted);
+  text-align: center;
+}
+.empty h2 {
+  color: var(--text);
+  font-size: 16px;
+  margin-bottom: 6px;
+}
+.empty code {
+  background: var(--panel-2);
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.s-running {
+  background: var(--warn-soft);
+  color: var(--warn);
+}
+.s-completed {
+  background: var(--ok-soft);
+  color: var(--ok);
+}
+.s-failed {
+  background: var(--bad-soft);
+  color: var(--bad);
+}
+.s-cancelled {
+  background: var(--idle-soft);
+  color: var(--idle);
+}
+.d-running {
+  background: var(--warn);
+}
+.d-completed {
+  background: var(--ok);
+}
+.d-failed {
+  background: var(--bad);
+}
+.d-cancelled {
+  background: var(--idle);
+}

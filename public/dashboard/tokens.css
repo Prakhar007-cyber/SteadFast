@@ -1,0 +1,76 @@
+/*
+ * public/dashboard/tokens.css
+ * Colour tokens: light by default, dark when the OS prefers it (or data-theme="dark").
+ */
+:root {
+  --bg: #f6f7f9;
+  --panel: #ffffff;
+  --panel-2: #f0f2f5;
+  --border: #e1e4e8;
+  --text: #1c2026;
+  --muted: #68707c;
+  --accent: #3559e0;
+  --accent-soft: #e6ecff;
+  --ok: #1f8a4c;
+  --ok-soft: #e3f4ea;
+  --bad: #c8322f;
+  --bad-soft: #fbe7e6;
+  --warn: #a86400;
+  --warn-soft: #fdf1dc;
+  --idle: #6b7280;
+  --idle-soft: #eceef1;
+  --work: #3559e0;
+  --wait: #c9d3f5;
+  --timer: #8a6ad8;
+  --child: #13897f;
+  --critical: #f2a900;
+  --mono: ui-monospace, "Cascadia Mono", Consolas, "SF Mono", monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111418;
+    --panel: #181c21;
+    --panel-2: #1f242b;
+    --border: #2c323a;
+    --text: #e6e8eb;
+    --muted: #9aa3ae;
+    --accent: #7d98ff;
+    --accent-soft: #232c4a;
+    --ok: #4cc786;
+    --ok-soft: #173326;
+    --bad: #ff7b72;
+    --bad-soft: #3a1d1c;
+    --warn: #e6a740;
+    --warn-soft: #3a2c14;
+    --idle: #9aa3ae;
+    --idle-soft: #262b32;
+    --work: #7d98ff;
+    --wait: #2f3a5e;
+    --timer: #b49cff;
+    --child: #3cc7b9;
+    --critical: #f2b632;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111418;
+  --panel: #181c21;
+  --panel-2: #1f242b;
+  --border: #2c323a;
+  --text: #e6e8eb;
+  --muted: #9aa3ae;
+  --accent: #7d98ff;
+  --accent-soft: #232c4a;
+  --ok: #4cc786;
+  --ok-soft: #173326;
+  --bad: #ff7b72;
+  --bad-soft: #3a1d1c;
+  --warn: #e6a740;
+  --warn-soft: #3a2c14;
+  --idle: #9aa3ae;
+  --idle-soft: #262b32;
+  --work: #7d98ff;
+  --wait: #2f3a5e;
+  --timer: #b49cff;
+  --child: #3cc7b9;
+  --critical: #f2b632;
+}

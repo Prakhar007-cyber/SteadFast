@@ -57,6 +57,27 @@ describe("REST API", () => {
     expect(list.body.runs.some((r: { run_id: string }) => r.run_id === first.body.runId)).toBe(true);
   });
 
+  it("serves the dashboard and the explain data it draws", async () => {
+    const page = await fetch(base + "/");
+    expect(page.status).toBe(200);
+    expect(await page.text()).toContain("<title>Steadfast Dashboard</title>");
+    for (const f of ["tokens.css", "style.css", "detail.css", "util.js", "detail.js", "app.js"])
+      expect((await fetch(`${base}/${f}`)).status).toBe(200);
+
+    const { body } = await api("POST", "/workflows/onboardingWorkflow/runs", {
+      input: { email: "c@example.com", timeoutMs: 50 },
+    });
+    await te.engine.waitForResult(body.runId);
+    const ex = await api("GET", `/runs/${body.runId}/explain`);
+    expect(ex.status).toBe(200);
+    expect(ex.body.model).toMatchObject({ runId: body.runId, status: "completed" });
+    expect(ex.body.model.steps.length).toBeGreaterThan(0);
+    expect(ex.body.story).toMatch(/^1\. /);
+    expect(ex.body.story.includes("\u001b")).toBe(false); // no terminal colour codes
+    expect(ex.body.events[0]).toMatchObject({ seq: 1, type: "WorkflowStarted" });
+    expect((await api("GET", "/runs/nope/explain")).status).toBe(404);
+  });
+
   it("delivers signals", async () => {
     const { body } = await api("POST", "/workflows/onboardingWorkflow/runs", {
       input: { email: "b@example.com", timeoutMs: 60_000_000 },

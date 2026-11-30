@@ -1,0 +1,69 @@
+<!doctype html>
+<!--
+  public/dashboard/index.html
+  Read-only dashboard served by the API at "/". It only calls the existing JSON routes
+  (/metrics, /runs, /runs/:id, /runs/:id/explain), so it adds no engine logic. No build step,
+  no framework: plain HTML + CSS + one script.
+-->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Steadfast Dashboard</title>
+    <link rel="stylesheet" href="tokens.css" />
+    <link rel="stylesheet" href="style.css" />
+    <link rel="stylesheet" href="detail.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <span class="logo" aria-hidden="true"></span>
+        <h1>Steadfast</h1>
+        <span class="sub">workflow runs</span>
+      </div>
+      <div class="live"><span class="pulse" id="pulse"></span><span id="updated">connecting…</span></div>
+    </header>
+
+    <section class="metrics" id="metrics" aria-label="Engine metrics"></section>
+    <div class="banner error" id="apiError" hidden></div>
+
+    <main class="layout">
+      <aside class="runs">
+        <div class="filters">
+          <label
+            >Status
+            <select id="fStatus">
+              <option value="">All</option>
+              <option value="running">Running</option>
+              <option value="completed">Completed</option>
+              <option value="failed">Failed</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+          </label>
+          <label
+            >Workflow
+            <select id="fType">
+              <option value="">All</option>
+            </select>
+          </label>
+          <label
+            >Tenant
+            <input id="fTenant" spellcheck="false" />
+          </label>
+        </div>
+        <ul class="runList" id="runList"></ul>
+      </aside>
+
+      <section class="detail" id="detail">
+        <div class="empty">
+          <h2>Select a run</h2>
+          <p>Pick a run on the left to see its timeline, what happened, and its event history.</p>
+        </div>
+      </section>
+    </main>
+
+    <script src="util.js"></script>
+    <script src="detail.js"></script>
+    <script src="app.js"></script>
+  </body>
+</html>

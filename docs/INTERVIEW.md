@@ -112,7 +112,7 @@ that point, a purpose-built engine is the honest answer.
 
 **23. What are the biggest limitations?**
 Throughput and history size (full replay); the linter is syntactic; `verify` simulates one in-process crash
-per run; `explain` infers causality; there is no UI, no auth, and a single language.
+per run; `explain` infers causality; the dashboard is read-only and thin, there is no auth, and a single language.
 
 **24. Why Postgres and raw SQL rather than an ORM?**
 The correctness argument lives in the SQL: `SKIP LOCKED`, row locks, conditional deletes, advisory locks and

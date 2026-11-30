@@ -6,7 +6,7 @@ your own machine before quoting them, and keep the hardware context if you are a
 - Built **Steadfast**, a durable workflow engine in TypeScript on PostgreSQL only (event sourcing plus
   deterministic replay, `SKIP LOCKED` task queue with leases, retries, durable timers, signals, child
   workflows, sagas, versioning, cron, multi-tenancy); a chaos test that SIGKILLed worker processes 38 times
-  across 40 workflows finished with **0 invariant violations**, and the project has 82 automated tests.
+  across 40 workflows finished with **0 invariant violations**, and the project has 83 automated tests.
 - Designed **`steadfast verify`**, which kills the worker at every transaction boundary of a workflow (55
   crash points for the sample order flow, checked in 9.2 s) and checks output equality and that no result
   is recorded twice; it **caught a non-idempotent activity** that a crash-free run cannot reveal.

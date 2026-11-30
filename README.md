@@ -45,9 +45,11 @@ Requirements: Node.js 20+, Docker.
 ```bash
 docker compose up -d        # Postgres 16 on localhost:5433 (5433 so it never clashes with a local 5432)
 npm install
-npm test                    # 82 tests: unit + integration against real Postgres
+npm test                    # 83 tests: unit + integration against real Postgres
 npm run dev                 # REST API on :3000 with an in-process worker
 ```
+
+Then open **http://localhost:3000** for the read-only dashboard (see [Dashboard](#dashboard)).
 
 ```bash
 # start an order, watch it, explain it
@@ -210,6 +212,8 @@ Tenant comes from `X-Tenant-Id` (default `default`).
 | `POST /workflows/:type/runs` | start; body `{input}`; honours `Idempotency-Key` (201 new, 200 existing) |
 | `GET /runs?status=&type=&limit=` | list runs of the tenant |
 | `GET /runs/:id` · `GET /runs/:id/history` | status/result · full event history |
+| `GET /runs/:id/explain` | explain model (steps, attempts, critical path), plain-English story, described events (used by the dashboard) |
+| `GET /` | the read-only dashboard |
 | `POST /runs/:id/signals/:name` | deliver a signal; body `{payload}` |
 | `POST /runs/:id/cancel` | cancel (cascades to children) |
 | `POST /runs/:id/retry` | start a new run with the same input, linked by `retry_of` |
@@ -220,6 +224,22 @@ Tenant comes from `X-Tenant-Id` (default `default`).
 curl -s -X POST localhost:3000/runs/<runId>/signals/manualApproval -H "content-type: application/json" -d '{"payload":{"approved":true}}'
 curl -s localhost:3000/metrics
 ```
+
+## Dashboard
+
+`npm run dev` also serves a small read-only dashboard at **http://localhost:3000** (`public/dashboard`:
+plain HTML, CSS and JS, no framework, no build step). It refreshes every 2 seconds and shows:
+
+- metric tiles from `/metrics` (running, completed, failed, queue depth, leased tasks, schedule-to-start, retries);
+- the run list, filterable by status, workflow type and tenant;
+- for a selected run: a timeline drawn from the `explain` model (attempts, failed attempts, queue and
+  backoff time, timers and signal waits, child runs as links, critical path highlighted), the same
+  plain-English story as `steadfast explain`, input / result / error, a "blocked" banner when a run hits a
+  `NonDeterminismError`, and the full event history.
+
+It only reads, using the routes above plus `GET /runs/:id/explain`. Starting, signalling and cancelling
+stay in the API and CLI. The original brief said "no web UI"; this page was added afterwards on request and
+is deliberately thin. It has no authentication, like the API.
 
 ## CLI
 
@@ -294,7 +314,7 @@ Docker Desktop on the same machine. Full raw output and method: [docs/benchmarks
 - **`explain`'s causality is inferred** from event order ("the latest completion before this step was
   scheduled"). It is right for sequential and `Promise.all` code; for code that reacts to several things
   at once it can attribute a step to the wrong cause.
-- No web UI, no multi-language SDKs, no authentication on the REST API, no history archival.
+- Only a thin read-only dashboard (no actions from the UI), no multi-language SDKs, no authentication on the REST API or dashboard, no history archival.
 
 ## Decisions made for ambiguous requirements
 
@@ -313,6 +333,7 @@ Docker Desktop on the same machine. Full raw output and method: [docs/benchmarks
 | Missed cron fires after downtime | fire once on recovery, then jump to the next future time; cron in UTC; `@every 30s` also supported |
 | Metrics format | JSON (no Prometheus dependency) |
 | Concurrent appends | optimistic: a workflow task whose history grew while it replayed discards its decision and re-runs |
+| Web UI | the brief said none; a read-only dashboard was added later on request, served by the same Express app, with no framework or build step |
 | Demo-only table | `fake_activity_log` (in the migration) lets the chaos test count executions across processes |
 
 ## Project layout
@@ -320,5 +341,5 @@ Docker Desktop on the same machine. Full raw output and method: [docs/benchmarks
 `src/core` (pure: events, replay, retry, cron, crash points) · `src/engine` (Postgres: event store, queue,
 workers, runs, scheduler, metrics, `createEngine`) · `src/api` · `src/cli` · `src/tools` (verify, lint,
 check-compat, explain) · `src/workflows` + `src/activities` (samples) · `examples/embedded-app` ·
-`scripts` (chaos, bench, compat demo) · `tests` · `lint-samples`. Every file is explained in
+`scripts` (chaos, bench, compat demo) · `public/dashboard` (read-only web page) · `tests` · `lint-samples`. Every file is explained in
 [docs/FILES.md](docs/FILES.md).

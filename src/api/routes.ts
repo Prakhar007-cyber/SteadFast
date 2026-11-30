@@ -3,10 +3,15 @@
  * The REST API as an Express app built around an Engine. It contains no engine logic: every
  * handler validates input with Zod, calls one Engine method and shapes the JSON. Kept separate
  * from server.ts so tests (and embedded apps) can mount it without starting a process.
+ * Also serves the read-only dashboard (public/dashboard) at "/" and the explain model it draws.
  */
 import express, { type NextFunction, type Request, type Response } from "express";
+import { fileURLToPath } from "node:url";
 import type { Engine } from "../engine/engine.ts";
 import { InvalidCronError } from "../core/cron.ts";
+import { describeEvent } from "../core/events.ts";
+import { renderExplanation } from "../tools/explain.ts";
+import { buildModel } from "../tools/explainModel.ts";
 import { ConflictError, NotFoundError } from "../engine/runs.ts";
 import {
   ApiError,
@@ -20,9 +25,14 @@ import {
   TenantHeader,
 } from "./schemas.ts";
 
+const DASHBOARD_DIR = fileURLToPath(new URL("../../public/dashboard", import.meta.url));
+// eslint-disable-next-line no-control-regex -- strips the colour codes renderExplanation adds on a TTY
+const ANSI = /\u001b\[[0-9;]*m/g;
+
 export function createApp(engine: Engine): express.Express {
   const app = express();
   app.use(express.json({ limit: "1mb" }));
+  app.use(express.static(DASHBOARD_DIR)); // GET / -> dashboard (read-only, uses the JSON routes below)
 
   const tenantOf = (req: Request) => parse(TenantHeader, req.header("x-tenant-id") ?? undefined);
   const runOr404 = async (id: string) => {
@@ -63,6 +73,21 @@ export function createApp(engine: Engine): express.Express {
     const id = String(req.params.id);
     await runOr404(id);
     res.json({ runId: id, events: await engine.history(id) });
+  });
+
+  // Everything the dashboard needs for one run: the explain model (steps, attempts, critical path),
+  // the plain-English story without terminal colours, and the history with readable descriptions.
+  app.get("/runs/:id/explain", async (req, res) => {
+    const id = String(req.params.id);
+    await runOr404(id);
+    const events = await engine.history(id);
+    const model = buildModel(id, events);
+    const text = renderExplanation(model).replace(ANSI, "");
+    res.json({
+      model,
+      story: text.slice(text.indexOf("What happened") + "What happened".length).trim(),
+      events: events.map((e) => ({ seq: e.seq, type: e.type, at: e.createdAt, description: describeEvent(e) })),
+    });
   });
 
   app.post("/runs/:id/signals/:name", async (req, res) => {

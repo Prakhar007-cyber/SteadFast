@@ -49,7 +49,7 @@ Arrows show who calls whom. "Pure" means no database and no clock: given the sam
 | File | What it does | Connections |
 |---|---|---|
 | `src/api/schemas.ts` | Zod schemas for bodies, queries and the tenant header; `ApiError` and the single error shape. | `routes.ts` |
-| `src/api/routes.ts` | Express app around an `Engine`: runs, history, signals, cancel, retry, schedules, health, metrics; maps errors to 400/404/409/500. | `server.ts`, tests |
+| `src/api/routes.ts` | Express app around an `Engine`: runs, history, explain, signals, cancel, retry, schedules, health, metrics; serves the dashboard at `/`; maps errors to 400/404/409/500. | `server.ts`, tests |
 | `src/api/server.ts` | `npm run dev`: API plus in-process worker, graceful shutdown on SIGINT/SIGTERM. | uses sample workflows |
 | `src/cli/index.ts` | `steadfast` command parsing (`node:util` `parseArgs`) and the run/schedule commands. | `tools.ts`, `worker.ts` |
 | `src/cli/tools.ts` | Dispatches `verify`, `lint`, `check-compat`, `explain` and formats the verify table. Exit codes gate CI. | `src/tools/*` |
@@ -57,6 +57,18 @@ Arrows show who calls whom. "Pure" means no database and no clock: given the sam
 | `src/cli/registry.ts` | Loads built-in samples or any `--workflows module.ts`. | CLI, tools |
 | `src/cli/format.ts` | Aligned tables, ANSI colours (off when not a TTY), duration formatting. | CLI, tools |
 | `bin/steadfast.mjs` | `npx steadfast` entry: registers `tsx`, runs the CLI. | |
+
+## Dashboard (read-only web page, served at `/`)
+
+| File | What it does |
+|---|---|
+| `public/dashboard/index.html` | Page skeleton: metric tiles, filters, run list, detail panel. Loads the files below in order. |
+| `public/dashboard/tokens.css` | Colour tokens, light and dark (follows the OS). |
+| `public/dashboard/style.css` | Layout: header, tiles, filters, run list, badges. |
+| `public/dashboard/detail.css` | Run detail: timeline bars, story, input/output, history table, narrow-screen layout. |
+| `public/dashboard/util.js` | Shared state, `h()` element builder (text only, never `innerHTML`), fetch with tenant header, formatting. |
+| `public/dashboard/detail.js` | Draws one run from `GET /runs/:id` and `GET /runs/:id/explain`: timeline, critical path, story, history. |
+| `public/dashboard/app.js` | Metrics, run list and filters, `#/runs/<id>` selection, 2-second polling. |
 
 ## Original tools
 

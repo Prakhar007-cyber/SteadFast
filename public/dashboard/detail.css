@@ -1,0 +1,209 @@
+/*
+ * public/dashboard/detail.css
+ * Run detail panel: header, timeline bars, story, input/output, history table, and the
+ * narrow-screen layout.
+ */
+.detail {
+  padding: 18px 20px;
+}
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+.head h2 {
+  font-size: 18px;
+}
+.facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  color: var(--muted);
+  font-size: 12.5px;
+  margin-bottom: 16px;
+}
+.facts b {
+  color: var(--text);
+  font-weight: 500;
+}
+.block {
+  margin-top: 22px;
+}
+.block h3 {
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  font-size: 12px;
+  color: var(--muted);
+  margin-bottom: 10px;
+}
+.legend i {
+  display: inline-block;
+  width: 12px;
+  height: 8px;
+  border-radius: 2px;
+  margin-right: 5px;
+  vertical-align: middle;
+}
+.tl {
+  display: grid;
+  grid-template-columns: minmax(120px, 210px) 1fr 64px;
+  gap: 6px 10px;
+  align-items: center;
+}
+.tl .lab {
+  font-size: 12.5px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.tl .lab.crit {
+  font-weight: 600;
+}
+.tl .lab.crit::before {
+  content: "";
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--critical);
+  margin-right: 6px;
+  vertical-align: middle;
+}
+.tl .num {
+  text-align: right;
+  color: var(--muted);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.track {
+  position: relative;
+  height: 18px;
+  background: var(--panel-2);
+  border-radius: 4px;
+}
+.seg {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  border-radius: 3px;
+  min-width: 3px;
+}
+.seg.wait {
+  background: var(--wait);
+}
+.seg.work {
+  background: var(--work);
+  top: 1px;
+  bottom: 1px;
+}
+.seg.fail {
+  background: var(--bad);
+}
+.seg.timer {
+  background: repeating-linear-gradient(90deg, var(--timer) 0 4px, transparent 4px 7px);
+}
+.seg.child {
+  background: var(--child);
+}
+.seg.crit {
+  box-shadow: 0 0 0 2px var(--critical);
+}
+.axis {
+  display: flex;
+  justify-content: space-between;
+  color: var(--muted);
+  font-size: 11px;
+  grid-column: 2;
+}
+
+.story {
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 12px 14px;
+  white-space: pre-wrap;
+  margin: 0;
+  line-height: 1.6;
+}
+.io {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+.io pre {
+  background: var(--panel-2);
+  border-radius: 8px;
+  padding: 10px;
+  margin: 4px 0 0;
+  overflow: auto;
+  max-height: 240px;
+}
+.io .k {
+  font-size: 12px;
+  color: var(--muted);
+}
+table.events {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12.5px;
+}
+.events th {
+  text-align: left;
+  color: var(--muted);
+  font-weight: 500;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+}
+.events td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: top;
+}
+.events td.n {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.evType {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+.linkBtn {
+  text-align: left;
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+  font-family: var(--mono);
+  font-size: 12.5px;
+}
+
+@media (max-width: 860px) {
+  .top,
+  .metrics,
+  .layout {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+  .layout {
+    grid-template-columns: 1fr;
+  }
+  .runList {
+    max-height: 320px;
+  }
+  .tl {
+    grid-template-columns: 110px 1fr 54px;
+  }
+}
