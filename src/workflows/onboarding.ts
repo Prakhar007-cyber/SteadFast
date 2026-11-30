@@ -11,7 +11,9 @@ export async function onboardingWorkflow(ctx: WorkflowContext, input: { email: s
   const { accountId } = await ctx.activity<{ accountId: string }>("createAccount", { email: input.email });
   await ctx.activity("sendEmail", { to: input.email, template: "verify-email" });
 
-  const verified = await ctx.waitForSignal<{ at: string }>("emailVerified", { timeoutMs: input.timeoutMs ?? ONE_DAY_MS });
+  const verified = await ctx.waitForSignal<{ at: string }>("emailVerified", {
+    timeoutMs: input.timeoutMs ?? ONE_DAY_MS,
+  });
   if (!verified) {
     await ctx.activity("sendEmail", { to: input.email, template: "reminder" });
     return { accountId, verified: false };

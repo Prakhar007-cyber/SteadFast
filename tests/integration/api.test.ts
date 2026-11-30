@@ -34,9 +34,19 @@ async function api(method: string, path: string, body?: unknown, headers: Record
 describe("REST API", () => {
   it("starts a run, honours Idempotency-Key, and serves status + history", async () => {
     const input = { email: "a@example.com", timeoutMs: 50 };
-    const first = await api("POST", "/workflows/onboardingWorkflow/runs", { input }, { "idempotency-key": `k-${te.tenant}` });
+    const first = await api(
+      "POST",
+      "/workflows/onboardingWorkflow/runs",
+      { input },
+      { "idempotency-key": `k-${te.tenant}` },
+    );
     expect(first.status).toBe(201);
-    const again = await api("POST", "/workflows/onboardingWorkflow/runs", { input }, { "idempotency-key": `k-${te.tenant}` });
+    const again = await api(
+      "POST",
+      "/workflows/onboardingWorkflow/runs",
+      { input },
+      { "idempotency-key": `k-${te.tenant}` },
+    );
     expect(again).toEqual({ status: 200, body: { runId: first.body.runId, created: false } });
     await te.engine.waitForResult(first.body.runId);
     const run = await api("GET", `/runs/${first.body.runId}`);
@@ -48,19 +58,26 @@ describe("REST API", () => {
   });
 
   it("delivers signals", async () => {
-    const { body } = await api("POST", "/workflows/onboardingWorkflow/runs", { input: { email: "b@example.com", timeoutMs: 60_000_000 } });
+    const { body } = await api("POST", "/workflows/onboardingWorkflow/runs", {
+      input: { email: "b@example.com", timeoutMs: 60_000_000 },
+    });
     for (let i = 0; i < 100; i++) {
       const h = await api("GET", `/runs/${body.runId}/history`);
       if (h.body.events.some((e: { type: string }) => e.type === "TimerStarted")) break;
       await new Promise((r) => setTimeout(r, 20));
     }
-    expect((await api("POST", `/runs/${body.runId}/signals/emailVerified`, { payload: { at: "now" } })).status).toBe(202);
+    expect((await api("POST", `/runs/${body.runId}/signals/emailVerified`, { payload: { at: "now" } })).status).toBe(
+      202,
+    );
     expect((await te.engine.waitForResult(body.runId)).result).toMatchObject({ verified: true });
   });
 
   it("uses one consistent error shape", async () => {
     const unknown = await api("POST", "/workflows/nope/runs", {});
-    expect(unknown).toEqual({ status: 404, body: { error: { code: "NOT_FOUND", message: 'unknown workflow type "nope"' } } });
+    expect(unknown).toEqual({
+      status: 404,
+      body: { error: { code: "NOT_FOUND", message: 'unknown workflow type "nope"' } },
+    });
     const invalid = await api("POST", "/workflows/orderWorkflow/runs", { input: 1, extra: true });
     expect(invalid.status).toBe(400);
     expect(invalid.body.error.code).toBe("VALIDATION");
@@ -83,14 +100,21 @@ describe("REST API", () => {
   });
 
   it("has schedule CRUD, health and metrics", async () => {
-    const created = await api("POST", "/schedules", { cron: "0 3 * * *", workflowType: "onboardingWorkflow", input: { email: "x" } });
+    const created = await api("POST", "/schedules", {
+      cron: "0 3 * * *",
+      workflowType: "onboardingWorkflow",
+      input: { email: "x" },
+    });
     expect(created.status).toBe(201);
     const id = created.body.schedule_id;
     expect((await api("PATCH", `/schedules/${id}`, { enabled: false })).body.enabled).toBe(false);
-    expect((await api("GET", "/schedules")).body.schedules.map((s: { schedule_id: string }) => s.schedule_id)).toContain(id);
+    expect(
+      (await api("GET", "/schedules")).body.schedules.map((s: { schedule_id: string }) => s.schedule_id),
+    ).toContain(id);
     expect((await api("DELETE", `/schedules/${id}`)).status).toBe(204);
     expect((await api("GET", "/health")).body).toEqual({ status: "ok" });
     const metrics = (await api("GET", "/metrics")).body;
-    for (const k of ["queue_depth", "running", "failed", "retries", "replays", "scheduleToStartMs"]) expect(metrics).toHaveProperty(k);
+    for (const k of ["queue_depth", "running", "failed", "retries", "replays", "scheduleToStartMs"])
+      expect(metrics).toHaveProperty(k);
   });
 });

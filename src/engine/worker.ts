@@ -19,7 +19,15 @@ import type { Registry } from "../core/types.ts";
 import type { Pool } from "../db/pool.ts";
 import { runActivityTask } from "./activityTask.ts";
 import { Metrics } from "./metrics.ts";
-import { ALL_TASK_KINDS, claimTask, reapExpiredLeases, releaseTask, renewLeases, type TaskKind, type TaskRow } from "./queue.ts";
+import {
+  ALL_TASK_KINDS,
+  claimTask,
+  reapExpiredLeases,
+  releaseTask,
+  renewLeases,
+  type TaskKind,
+  type TaskRow,
+} from "./queue.ts";
 import { runTimerTask } from "./timerTask.ts";
 import { runWorkflowTask } from "./workflowTask.ts";
 
@@ -152,7 +160,8 @@ export class Worker {
           this.die();
           return;
         }
-        if (!(err instanceof LeaseLostError)) this.deps.log?.(`task ${task.task_id} (${task.kind}) error: ${(err as Error).stack}`);
+        if (!(err instanceof LeaseLostError))
+          this.deps.log?.(`task ${task.task_id} (${task.kind}) error: ${(err as Error).stack}`);
         await releaseTask(this.o.pool, task, this.id, 1_000).catch(() => undefined);
       } finally {
         if (!this.dead) this.inFlight.delete(task.task_id);

@@ -23,12 +23,22 @@ describe("signals", () => {
   });
 
   it("resolves with the signal when it arrives before the timeout", async () => {
-    const r = await run(approval, [started(), timeoutTimer(1, "approve"), signal("approve", { ok: true }), timerFired(1)]);
+    const r = await run(approval, [
+      started(),
+      timeoutTimer(1, "approve"),
+      signal("approve", { ok: true }),
+      timerFired(1),
+    ]);
     expect(r.outcome).toEqual({ status: "completed", result: true });
   });
 
   it("resolves null and records SignalWaitTimedOut when the timer wins", async () => {
-    const r = await run(approval, [started(), timeoutTimer(1, "approve"), timerFired(1), signal("approve", { ok: true })]);
+    const r = await run(approval, [
+      started(),
+      timeoutTimer(1, "approve"),
+      timerFired(1),
+      signal("approve", { ok: true }),
+    ]);
     expect(r.outcome).toEqual({ status: "completed", result: "timed out" });
     expect(r.newEvents.map((e) => e.type)).toEqual(["SignalWaitTimedOut", "WorkflowCompleted"]);
   });
@@ -57,7 +67,10 @@ describe("signals", () => {
     const parent = async (ctx: WorkflowContext) => ctx.childWorkflow("child", { x: 1 });
     const r = await run(parent, [started()]);
     expect(r.newEvents).toEqual([
-      { type: "ChildWorkflowStarted", payload: { cmdId: 1, childRunId: "run-1:child-1", workflowType: "child", input: { x: 1 } } },
+      {
+        type: "ChildWorkflowStarted",
+        payload: { cmdId: 1, childRunId: "run-1:child-1", workflowType: "child", input: { x: 1 } },
+      },
     ]);
   });
 });

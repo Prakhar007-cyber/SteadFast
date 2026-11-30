@@ -57,7 +57,13 @@ export function scheduledActivity(cmdId: number, name: string, input: unknown = 
       input,
       options: {
         startToCloseTimeoutMs: 10_000,
-        retry: { maxAttempts: 3, initialIntervalMs: 200, backoffCoefficient: 2, maxIntervalMs: 10_000, nonRetryableErrors: [] },
+        retry: {
+          maxAttempts: 3,
+          initialIntervalMs: 200,
+          backoffCoefficient: 2,
+          maxIntervalMs: 10_000,
+          nonRetryableErrors: [],
+        },
       },
     },
   };

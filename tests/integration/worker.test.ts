@@ -106,15 +106,19 @@ describe("workers and queue", () => {
     let crashed = false;
     const effect: ActivityFn = async () => ++executions;
     const wf = async (ctx: WorkflowContext) => ctx.activity("effect");
-    te = await testEngine({ wf }, { effect }, {
-      leaseMs: 300,
-      crashHook: (info) => {
-        if (info.point === "activity.afterExecute" && !crashed) {
-          crashed = true;
-          throw new SimulatedCrash(info.point);
-        }
+    te = await testEngine(
+      { wf },
+      { effect },
+      {
+        leaseMs: 300,
+        crashHook: (info) => {
+          if (info.point === "activity.afterExecute" && !crashed) {
+            crashed = true;
+            throw new SimulatedCrash(info.point);
+          }
+        },
       },
-    });
+    );
     const runId = await te.start("wf");
     const w1 = te.worker();
     for (let i = 0; i < 200 && !w1.dead; i++) await sleep(10);

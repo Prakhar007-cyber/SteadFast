@@ -17,7 +17,11 @@ export async function runWorkerProcess(opts: CliOptions): Promise<number> {
   const registry = await loadRegistry(opts.workflows);
   const activities = opts["fake-log-db"]
     ? createFakeActivities(async (activity, ctx) => {
-        await pool.query("INSERT INTO fake_activity_log (run_id, activity, idempotency_key) VALUES ($1, $2, $3)", [ctx.runId, activity, ctx.idempotencyKey]);
+        await pool.query("INSERT INTO fake_activity_log (run_id, activity, idempotency_key) VALUES ($1, $2, $3)", [
+          ctx.runId,
+          activity,
+          ctx.idempotencyKey,
+        ]);
       })
     : registry.activities;
 
@@ -31,7 +35,10 @@ export async function runWorkerProcess(opts: CliOptions): Promise<number> {
     defaultTenantConcurrency: config.DEFAULT_TENANT_CONCURRENCY,
     log: (m) => console.log(`[worker ${process.pid}] ${m}`),
   });
-  const worker = engine.startWorker({ concurrency: Number(opts.concurrency ?? config.WORKER_CONCURRENCY), tenantId: opts.tenant ?? null });
+  const worker = engine.startWorker({
+    concurrency: Number(opts.concurrency ?? config.WORKER_CONCURRENCY),
+    tenantId: opts.tenant ?? null,
+  });
   console.log(`[worker ${process.pid}] ${worker.id} started`);
 
   const shutdown = async () => {

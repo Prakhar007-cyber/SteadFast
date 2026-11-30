@@ -24,8 +24,7 @@ import { describeEvent, TERMINAL_EVENT_TYPES, type ErrorInfo, type HistoryEvent,
 import type { WorkflowFn } from "./types.ts";
 
 export type ReplayOutcome =
-  | { status: "completed"; result: unknown }
-  | { status: "failed"; error: ErrorInfo; compensated: boolean };
+  { status: "completed"; result: unknown } | { status: "failed"; error: ErrorInfo; compensated: boolean };
 
 export interface ReplayResult {
   /** null means the workflow is blocked, waiting for a future event. */

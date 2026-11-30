@@ -5,7 +5,15 @@
  * plus `@every 30s|5m|2h` for short intervals (handy in demos and tests).
  */
 
-type Fields = { minute: Set<number>; hour: Set<number>; dom: Set<number>; month: Set<number>; dow: Set<number>; domStar: boolean; dowStar: boolean };
+type Fields = {
+  minute: Set<number>;
+  hour: Set<number>;
+  dom: Set<number>;
+  month: Set<number>;
+  dow: Set<number>;
+  domStar: boolean;
+  dowStar: boolean;
+};
 export type CronSpec = { kind: "every"; ms: number } | ({ kind: "cron" } & Fields);
 
 const RANGES: Array<[number, number]> = [
@@ -48,7 +56,16 @@ export function parseCron(expr: string): CronSpec {
   if (parts.length !== 5) throw new InvalidCronError(`cron "${expr}" must have 5 fields or be "@every <n>s|m|h"`);
   const [minute, hour, dom, month, dow] = parts.map((p, i) => parseField(p, RANGES[i]!));
   if (dow!.has(7)) dow!.add(0); // 7 and 0 both mean Sunday
-  return { kind: "cron", minute: minute!, hour: hour!, dom: dom!, month: month!, dow: dow!, domStar: parts[2] === "*", dowStar: parts[4] === "*" };
+  return {
+    kind: "cron",
+    minute: minute!,
+    hour: hour!,
+    dom: dom!,
+    month: month!,
+    dow: dow!,
+    domStar: parts[2] === "*",
+    dowStar: parts[4] === "*",
+  };
 }
 
 /** First fire time strictly after `after`. */
@@ -63,7 +80,13 @@ export function nextFireTime(expr: string, after: Date): Date {
     const dowOk = spec.dow.has(t.getUTCDay());
     // Classic cron rule: if both day fields are restricted, either one matching is enough.
     const dayOk = spec.domStar || spec.dowStar ? domOk && dowOk : domOk || dowOk;
-    if (dayOk && spec.month.has(t.getUTCMonth() + 1) && spec.hour.has(t.getUTCHours()) && spec.minute.has(t.getUTCMinutes())) return t;
+    if (
+      dayOk &&
+      spec.month.has(t.getUTCMonth() + 1) &&
+      spec.hour.has(t.getUTCHours()) &&
+      spec.minute.has(t.getUTCMinutes())
+    )
+      return t;
     t.setUTCMinutes(t.getUTCMinutes() + 1);
   }
   throw new InvalidCronError(`cron "${expr}" never fires within a year`);

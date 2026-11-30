@@ -20,25 +20,42 @@ const engine = await createEngine({ workflows: { ...v1.workflows }, activities: 
 engine.startWorker({ tenantId: tenant, runScheduler: false });
 
 console.log("1) Production runs v1 of invoiceWorkflow...");
-const done = await Promise.all(["acme", "globex"].map((customer) => engine.start("invoiceWorkflow", { customer }, { tenantId: tenant })));
-const inFlight = await engine.start("invoiceWorkflow", { customer: "initech", waitForApproval: true }, { tenantId: tenant });
+const done = await Promise.all(
+  ["acme", "globex"].map((customer) => engine.start("invoiceWorkflow", { customer }, { tenantId: tenant })),
+);
+const inFlight = await engine.start(
+  "invoiceWorkflow",
+  { customer: "initech", waitForApproval: true },
+  { tenantId: tenant },
+);
 await Promise.all(done.map((r) => engine.waitForResult(r.runId)));
-while (!(await engine.history(inFlight.runId)).some((e) => e.type === "ActivityCompleted")) await new Promise((r) => setTimeout(r, 20));
+while (!(await engine.history(inFlight.runId)).some((e) => e.type === "ActivityCompleted"))
+  await new Promise((r) => setTimeout(r, 20));
 console.log(`   2 runs completed, 1 in flight (${inFlight.runId}) waiting for approval.\n`);
 
 console.log("2) Deploy gate for v2 (chargeCard inserted without getVersion):");
-const bad = await checkCompat({ db: engine.pool, registry: { workflows: v2.workflows, activities: v2.activities }, tenantId: tenant });
+const bad = await checkCompat({
+  db: engine.pool,
+  registry: { workflows: v2.workflows, activities: v2.activities },
+  tenantId: tenant,
+});
 console.log(formatCompat(bad), "\n");
 
 console.log("3) Deploy gate for v3 (same change wrapped in ctx.getVersion):");
-const good = await checkCompat({ db: engine.pool, registry: { workflows: v3.workflows, activities: v3.activities }, tenantId: tenant });
+const good = await checkCompat({
+  db: engine.pool,
+  registry: { workflows: v3.workflows, activities: v3.activities },
+  tenantId: tenant,
+});
 console.log(formatCompat(good), "\n");
 
 console.log("4) Deploying v3 and approving the in-flight run...");
 engine.registry.workflows.invoiceWorkflow = v3.invoiceWorkflow;
 await engine.signal(inFlight.runId, "approve");
 const finished = await engine.waitForResult(inFlight.runId);
-console.log(`   in-flight run finished: ${finished.status}, result ${JSON.stringify(finished.result)}, last_error ${finished.last_error ?? "none"}`);
+console.log(
+  `   in-flight run finished: ${finished.status}, result ${JSON.stringify(finished.result)}, last_error ${finished.last_error ?? "none"}`,
+);
 
 await engine.close();
 process.exit(bad.incompatible > 0 && good.incompatible === 0 && finished.status === "completed" ? 0 : 1);

@@ -30,7 +30,8 @@ export async function runTool(name: string, args: string[], opts: CliOptions): P
   switch (name) {
     case "verify": {
       const workflowType = args[0];
-      if (!workflowType) throw new Error("usage: steadfast verify <workflow> [--input JSON] [--signals JSON] [--parallel N]");
+      if (!workflowType)
+        throw new Error("usage: steadfast verify <workflow> [--input JSON] [--signals JSON] [--parallel N]");
       const registry = await loadRegistry(opts.workflows);
       const report = await withPool(30, (pool) =>
         verifyWorkflow({
@@ -57,7 +58,13 @@ export async function runTool(name: string, args: string[], opts: CliOptions): P
     case "check-compat": {
       const registry = await loadRegistry(opts.workflows);
       const report = await withPool(4, (pool) =>
-        checkCompat({ db: pool, registry, workflowType: opts.type, tenantId: opts.tenant, limit: Number(opts.limit ?? 100) }),
+        checkCompat({
+          db: pool,
+          registry,
+          workflowType: opts.type,
+          tenantId: opts.tenant,
+          limit: Number(opts.limit ?? 100),
+        }),
       );
       console.log(opts.json ? JSON.stringify(report, null, 2) : formatCompat(report));
       return report.incompatible > 0 ? 1 : 0;
@@ -79,7 +86,8 @@ export function formatVerify(r: VerifyReport): string {
     "#": s.index,
     "crash point": s.point,
     step: s.label,
-    outcome: s.outcome === "recovered" ? c.green(s.outcome) : s.outcome === "timeout" ? c.red(s.outcome) : c.yellow(s.outcome),
+    outcome:
+      s.outcome === "recovered" ? c.green(s.outcome) : s.outcome === "timeout" ? c.red(s.outcome) : c.yellow(s.outcome),
     "extra executions": s.extraExecutions > 0 ? c.yellow(`+${s.extraExecutions}`) : "0",
     "crash->done": s.recoveryMs === null ? "-" : ms(s.recoveryMs),
     result: s.pass ? c.green("PASS") : c.red(`FAIL: ${s.violations.join("; ")}`),
@@ -94,8 +102,11 @@ export function formatVerify(r: VerifyReport): string {
     "",
     table(rows),
     "",
-    `${recovered}/${r.scenarios.length} crash points: worker killed there, a new worker recovered the run.` + (notReached ? ` ${notReached} not reached (execution order differed).` : ""),
+    `${recovered}/${r.scenarios.length} crash points: worker killed there, a new worker recovered the run.` +
+      (notReached ? ` ${notReached} not reached (execution order differed).` : ""),
     `Side effects re-executed after ${reexec} of them (at-least-once execution); every result was recorded exactly once.`,
-    failed === 0 ? c.green(`PASS: all invariants held at every crash point (${ms(r.totalMs)} total).`) : c.red(`FAIL: ${failed} crash point(s) violated an invariant.`),
+    failed === 0
+      ? c.green(`PASS: all invariants held at every crash point (${ms(r.totalMs)} total).`)
+      : c.red(`FAIL: ${failed} crash point(s) violated an invariant.`),
   ].join("\n");
 }

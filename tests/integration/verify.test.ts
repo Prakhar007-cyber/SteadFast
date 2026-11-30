@@ -45,7 +45,9 @@ describe("verify", () => {
     const afterExec = report.scenarios.filter((s) => s.point === "activity.afterExecute");
     expect(afterExec).toHaveLength(2);
     expect(afterExec.every((s) => s.extraExecutions === 1)).toBe(true);
-    expect(report.scenarios.filter((s) => s.point === "activity.afterCommit").every((s) => s.extraExecutions === 0)).toBe(true);
+    expect(
+      report.scenarios.filter((s) => s.point === "activity.afterCommit").every((s) => s.extraExecutions === 0),
+    ).toBe(true);
   });
 
   it("fails a workflow whose activity is not idempotent, at exactly the right points", async () => {
@@ -61,8 +63,13 @@ describe("verify", () => {
   });
 
   it("detects gaps and duplicate results in a history", () => {
-    const ev = (seq: number, type: string, payload: object) => ({ seq, type, payload, createdAt: new Date() }) as HistoryEvent;
-    const bad = [ev(1, "WorkflowStarted", {}), ev(2, "ActivityCompleted", { cmdId: 1 }), ev(4, "ActivityCompleted", { cmdId: 1 })];
+    const ev = (seq: number, type: string, payload: object) =>
+      ({ seq, type, payload, createdAt: new Date() }) as HistoryEvent;
+    const bad = [
+      ev(1, "WorkflowStarted", {}),
+      ev(2, "ActivityCompleted", { cmdId: 1 }),
+      ev(4, "ActivityCompleted", { cmdId: 1 }),
+    ];
     expect(historyViolations("r", bad)).toEqual([
       "r: history gap or duplicate at position 3 (seq 4)",
       "r: activity result #1 recorded 2 times",

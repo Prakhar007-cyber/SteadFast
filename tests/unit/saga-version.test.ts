@@ -18,7 +18,9 @@ describe("sagas", () => {
       throw new WorkflowError("payment failed");
     };
     const { history, last } = await simulate(trip, okAll);
-    const activities = history.filter((e) => e.type === "ActivityScheduled").map((e) => (e.payload as { name: string }).name);
+    const activities = history
+      .filter((e) => e.type === "ActivityScheduled")
+      .map((e) => (e.payload as { name: string }).name);
     expect(activities).toEqual(["bookFlight", "bookHotel", "cancelHotel", "cancelFlight"]);
     expect(history.filter((e) => e.type === "CompensationCompleted")).toHaveLength(2);
     expect(last.outcome).toMatchObject({ status: "failed", compensated: true, error: { message: "payment failed" } });
@@ -47,7 +49,9 @@ describe("getVersion", () => {
   it("records a VersionMarker and takes the new path for new runs", async () => {
     const { history } = await simulate(v2, okAll);
     expect(history.some((e) => e.type === "VersionMarker")).toBe(true);
-    const names = history.filter((e) => e.type === "ActivityScheduled").map((e) => (e.payload as { name: string }).name);
+    const names = history
+      .filter((e) => e.type === "ActivityScheduled")
+      .map((e) => (e.payload as { name: string }).name);
     expect(names).toEqual(["A", "B", "C"]);
   });
 
@@ -67,6 +71,10 @@ describe("getVersion", () => {
     };
     const old: NewEvent[] = [started(), scheduledActivity(1, "A"), completeActivity(1, 1), scheduledActivity(2, "C")];
     const r = await run(unsafe, old);
-    expect(r.nonDeterminism?.details).toMatchObject({ cmdId: 2, historyEvent: "ActivityScheduled #2 (C)", newCommand: 'activity "B"' });
+    expect(r.nonDeterminism?.details).toMatchObject({
+      cmdId: 2,
+      historyEvent: "ActivityScheduled #2 (C)",
+      newCommand: 'activity "B"',
+    });
   });
 });

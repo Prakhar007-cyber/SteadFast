@@ -24,12 +24,20 @@ afterAll(async () => {
 describe("check-compat", () => {
   it("flags runs whose history diverges from the new code, with the first diverging event", async () => {
     const before = await te.engine.pool.query("SELECT count(*)::int AS n FROM workflow_events");
-    const report = await checkCompat({ db: te.engine.pool, registry: { workflows: v2.workflows, activities: v2.activities }, tenantId: te.tenant });
+    const report = await checkCompat({
+      db: te.engine.pool,
+      registry: { workflows: v2.workflows, activities: v2.activities },
+      tenantId: te.tenant,
+    });
     expect(report.checked).toBe(3);
     expect(report.incompatible).toBe(2);
     const broken = report.rows.find((r) => r.result === "incompatible")!;
     expect(broken.status).toBe("completed");
-    expect(broken.divergence).toMatchObject({ cmdId: 2, historyEvent: "ActivityScheduled #2 (emailInvoice)", newCommand: 'activity "chargeCard"' });
+    expect(broken.divergence).toMatchObject({
+      cmdId: 2,
+      historyEvent: "ActivityScheduled #2 (emailInvoice)",
+      newCommand: 'activity "chargeCard"',
+    });
     expect(versionHint(broken.divergence!)).toContain('ctx.getVersion("activity-chargecard", 0, 1)');
     expect(report.rows.find((r) => r.runId === inFlight)!.result).toBe("compatible"); // has not reached the change yet
     const after = await te.engine.pool.query("SELECT count(*)::int AS n FROM workflow_events");
@@ -37,12 +45,20 @@ describe("check-compat", () => {
   });
 
   it("passes once the change is wrapped in getVersion", async () => {
-    const report = await checkCompat({ db: te.engine.pool, registry: { workflows: v3.workflows, activities: v3.activities }, tenantId: te.tenant });
+    const report = await checkCompat({
+      db: te.engine.pool,
+      registry: { workflows: v3.workflows, activities: v3.activities },
+      tenantId: te.tenant,
+    });
     expect(report.incompatible).toBe(0);
   });
 
   it("reports in-flight runs whose workflow type was removed", async () => {
-    const report = await checkCompat({ db: te.engine.pool, registry: { workflows: {}, activities: {} }, tenantId: te.tenant });
+    const report = await checkCompat({
+      db: te.engine.pool,
+      registry: { workflows: {}, activities: {} },
+      tenantId: te.tenant,
+    });
     expect(report.rows.filter((r) => r.result === "type-removed").map((r) => r.runId)).toEqual([inFlight]);
   });
 });

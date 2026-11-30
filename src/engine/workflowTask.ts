@@ -65,14 +65,17 @@ export async function runWorkflowTask(deps: TaskDeps, task: TaskRow): Promise<vo
       return;
     }
     await applyNewEvents(tx, deps, locked, parent, result.newEvents);
-    if (locked.last_error) await tx.query("UPDATE workflow_runs SET last_error = NULL WHERE run_id = $1", [locked.run_id]);
+    if (locked.last_error)
+      await tx.query("UPDATE workflow_runs SET last_error = NULL WHERE run_id = $1", [locked.run_id]);
     await completeTask(tx, task, workerId);
     deps.crash({ point: "workflowTask.beforeCommit", runId: run.run_id });
   });
   deps.crash({ point: "workflowTask.afterCommit", runId: run.run_id });
 
   if (result.outcome) deps.metrics.recordWorkflowLatency(Date.now() - history[0]!.createdAt.getTime());
-  deps.log?.(`replayed ${run.workflow_type} ${run.run_id} (${history.length} events, ${Math.round(performance.now() - started)}ms)`);
+  deps.log?.(
+    `replayed ${run.workflow_type} ${run.run_id} (${history.length} events, ${Math.round(performance.now() - started)}ms)`,
+  );
 }
 
 /** Appends the decided events and turns each command into its side effect in the same transaction. */
@@ -122,6 +125,9 @@ async function applyNewEvents(tx: Tx, deps: TaskDeps, run: RunRow, parent: RunRo
 
 async function blockRun(deps: TaskDeps, task: TaskRow, run: RunRow, reason: string): Promise<void> {
   deps.log?.(`run ${run.run_id} blocked: ${reason}`);
-  await deps.pool.query("UPDATE workflow_runs SET last_error = $2, updated_at = now() WHERE run_id = $1", [run.run_id, reason]);
+  await deps.pool.query("UPDATE workflow_runs SET last_error = $2, updated_at = now() WHERE run_id = $1", [
+    run.run_id,
+    reason,
+  ]);
   await releaseTask(deps.pool, task, deps.workerId, BLOCKED_RETRY_MS);
 }

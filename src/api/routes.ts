@@ -8,7 +8,17 @@ import express, { type NextFunction, type Request, type Response } from "express
 import type { Engine } from "../engine/engine.ts";
 import { InvalidCronError } from "../core/cron.ts";
 import { ConflictError, NotFoundError } from "../engine/runs.ts";
-import { ApiError, CancelBody, ListQuery, parse, ScheduleBody, SchedulePatch, SignalBody, StartBody, TenantHeader } from "./schemas.ts";
+import {
+  ApiError,
+  CancelBody,
+  ListQuery,
+  parse,
+  ScheduleBody,
+  SchedulePatch,
+  SignalBody,
+  StartBody,
+  TenantHeader,
+} from "./schemas.ts";
 
 export function createApp(engine: Engine): express.Express {
   const app = express();
@@ -76,7 +86,8 @@ export function createApp(engine: Engine): express.Express {
 
   app.post("/schedules", async (req, res) => {
     const body = parse(ScheduleBody, req.body ?? {});
-    if (!engine.registry.workflows[body.workflowType]) throw new ApiError(404, "NOT_FOUND", `unknown workflow type "${body.workflowType}"`);
+    if (!engine.registry.workflows[body.workflowType])
+      throw new ApiError(404, "NOT_FOUND", `unknown workflow type "${body.workflowType}"`);
     res.status(201).json(await engine.schedules.create({ ...body, tenantId: tenantOf(req) }));
   });
 
@@ -96,7 +107,9 @@ export function createApp(engine: Engine): express.Express {
   app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
     const e = toApiError(err);
     if (e.status >= 500) console.error("[api]", err);
-    res.status(e.status).json({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } });
+    res
+      .status(e.status)
+      .json({ error: { code: e.code, message: e.message, ...(e.details ? { details: e.details } : {}) } });
   });
   return app;
 }

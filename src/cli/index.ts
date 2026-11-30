@@ -71,32 +71,69 @@ const need = (v: string | undefined, what: string): string => {
 
 async function main(): Promise<number> {
   const [cmd, a1, a2] = positionals;
-  if (!cmd || opts.help) return print(HELP), 0;
+  if (!cmd || opts.help) return (print(HELP), 0);
   switch (cmd) {
     case "start":
-      return withEngine(async (e) => (print(await e.start(need(a1, "<type>"), json(opts.input), { tenantId: opts.tenant, idempotencyKey: opts.key })), 0));
+      return withEngine(
+        async (e) => (
+          print(
+            await e.start(need(a1, "<type>"), json(opts.input), { tenantId: opts.tenant, idempotencyKey: opts.key }),
+          ),
+          0
+        ),
+      );
     case "status":
       return withEngine(async (e) => {
         const run = await e.getRun(need(a1, "<runId>"));
         if (!run) throw new Error(`run ${a1} not found`);
         const { run_id, workflow_type, status, result, error, last_error, created_at, closed_at } = run;
-        return print({ run_id, workflow_type, status, result, error, last_error, created_at, closed_at }), 0;
+        return (print({ run_id, workflow_type, status, result, error, last_error, created_at, closed_at }), 0);
       });
     case "history":
       return withEngine(async (e) => {
         const events = await e.history(need(a1, "<runId>"));
-        if (opts.json) return print(events), 0;
-        const rows = events.map((ev) => ({ seq: ev.seq, time: ev.createdAt.toISOString().slice(11, 23), type: ev.type, payload: JSON.stringify(ev.payload).slice(0, 90) }));
-        return print(table(rows)), 0;
+        if (opts.json) return (print(events), 0);
+        const rows = events.map((ev) => ({
+          seq: ev.seq,
+          time: ev.createdAt.toISOString().slice(11, 23),
+          type: ev.type,
+          payload: JSON.stringify(ev.payload).slice(0, 90),
+        }));
+        return (print(table(rows)), 0);
       });
     case "list":
       return withEngine(async (e) => {
-        const runs = await e.list({ tenantId: opts.tenant, status: opts.status, workflowType: opts.type, limit: Number(opts.limit ?? 20) });
-        const color = (s: string) => (s === "completed" ? c.green(s) : s === "failed" ? c.red(s) : s === "running" ? c.cyan(s) : c.yellow(s));
-        return print(table(runs.map((r) => ({ run_id: r.run_id, type: r.workflow_type, status: color(r.status), tenant: r.tenant_id, created: r.created_at.toISOString() })))), 0;
+        const runs = await e.list({
+          tenantId: opts.tenant,
+          status: opts.status,
+          workflowType: opts.type,
+          limit: Number(opts.limit ?? 20),
+        });
+        const color = (s: string) =>
+          s === "completed" ? c.green(s) : s === "failed" ? c.red(s) : s === "running" ? c.cyan(s) : c.yellow(s);
+        return (
+          print(
+            table(
+              runs.map((r) => ({
+                run_id: r.run_id,
+                type: r.workflow_type,
+                status: color(r.status),
+                tenant: r.tenant_id,
+                created: r.created_at.toISOString(),
+              })),
+            ),
+          ),
+          0
+        );
       });
     case "signal":
-      return withEngine(async (e) => (await e.signal(need(a1, "<runId>"), need(a2, "<name>"), json(opts.payload)), print("signal delivered"), 0));
+      return withEngine(
+        async (e) => (
+          await e.signal(need(a1, "<runId>"), need(a2, "<name>"), json(opts.payload)),
+          print("signal delivered"),
+          0
+        ),
+      );
     case "cancel":
       return withEngine(async (e) => (print({ cancelled: await e.cancel(need(a1, "<runId>"), opts.reason) }), 0));
     case "retry":
@@ -119,9 +156,28 @@ async function main(): Promise<number> {
 async function schedules(e: Engine, sub: string, id?: string): Promise<number> {
   if (sub === "list") {
     const rows = await e.schedules.list(opts.tenant);
-    print(table(rows.map((s) => ({ id: s.schedule_id, cron: s.cron, type: s.workflow_type, enabled: s.enabled, next: s.next_run_at.toISOString(), last_run: s.last_run_id ?? "" }))));
+    print(
+      table(
+        rows.map((s) => ({
+          id: s.schedule_id,
+          cron: s.cron,
+          type: s.workflow_type,
+          enabled: s.enabled,
+          next: s.next_run_at.toISOString(),
+          last_run: s.last_run_id ?? "",
+        })),
+      ),
+    );
   } else if (sub === "add") {
-    print(await e.schedules.create({ scheduleId: opts.id, cron: need(opts.cron, "--cron"), workflowType: need(opts.type, "--type"), input: json(opts.input), tenantId: opts.tenant }));
+    print(
+      await e.schedules.create({
+        scheduleId: opts.id,
+        cron: need(opts.cron, "--cron"),
+        workflowType: need(opts.type, "--type"),
+        input: json(opts.input),
+        tenantId: opts.tenant,
+      }),
+    );
   } else if (sub === "remove") {
     print({ removed: await e.schedules.remove(need(id, "<id>")) });
   } else if (sub === "enable" || sub === "disable") {

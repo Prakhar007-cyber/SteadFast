@@ -21,7 +21,8 @@ describe("parallelism, signals and children", () => {
       active--;
       return s.toUpperCase();
     };
-    const fanOut = async (ctx: WorkflowContext) => Promise.all(["a", "b", "c"].map((s) => ctx.activity<string>("work", s)));
+    const fanOut = async (ctx: WorkflowContext) =>
+      Promise.all(["a", "b", "c"].map((s) => ctx.activity<string>("work", s)));
     te = await testEngine({ fanOut }, { work });
     const runId = await te.start("fanOut");
     te.worker({ concurrency: 4 });
@@ -44,7 +45,8 @@ describe("parallelism, signals and children", () => {
   });
 
   it("times out a signal wait", async () => {
-    const wf = async (ctx: WorkflowContext) => ((await ctx.waitForSignal("never", { timeoutMs: 200 })) === null ? "timeout" : "got it");
+    const wf = async (ctx: WorkflowContext) =>
+      (await ctx.waitForSignal("never", { timeoutMs: 200 })) === null ? "timeout" : "got it";
     te = await testEngine({ wf }, {});
     const runId = await te.start("wf");
     te.worker();

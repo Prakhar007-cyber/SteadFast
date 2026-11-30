@@ -28,8 +28,16 @@ describe("schedules, idempotency and tenancy", () => {
 
   it("fires a due schedule exactly once even when many ticks race", async () => {
     te = await testEngine({ hello }, { echo });
-    const s = await te.engine.schedules.create({ tenantId: te.tenant, cron: "@every 1h", workflowType: "hello", input: "tick" });
-    await te.engine.pool.query("UPDATE schedules SET next_run_at = now() - interval '1 second' WHERE schedule_id = $1", [s.schedule_id]);
+    const s = await te.engine.schedules.create({
+      tenantId: te.tenant,
+      cron: "@every 1h",
+      workflowType: "hello",
+      input: "tick",
+    });
+    await te.engine.pool.query(
+      "UPDATE schedules SET next_run_at = now() - interval '1 second' WHERE schedule_id = $1",
+      [s.schedule_id],
+    );
     const started = await Promise.all(Array.from({ length: 8 }, () => te!.engine.schedules.tick()));
     expect(started.reduce((a, b) => a + b, 0)).toBe(1);
     const runs = await te.engine.list({ tenantId: te.tenant, workflowType: "hello" });

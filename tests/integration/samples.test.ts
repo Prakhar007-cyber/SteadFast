@@ -10,7 +10,13 @@ afterEach(async () => {
   te = undefined;
 });
 
-const order = (extra: Record<string, unknown> = {}) => ({ id: "o-1", sku: "sku-9", amount: 42, userId: "alice", ...extra });
+const order = (extra: Record<string, unknown> = {}) => ({
+  id: "o-1",
+  sku: "sku-9",
+  amount: 42,
+  userId: "alice",
+  ...extra,
+});
 
 describe("sample workflows", () => {
   it("orderWorkflow completes: parallel steps, durable sleep, child shipment with a flaky courier", async () => {
@@ -35,7 +41,9 @@ describe("sample workflows", () => {
     const run = await te.engine.waitForResult(runId);
     expect(run.status).toBe("failed");
     expect(run.error).toMatchObject({ message: "Not approved" });
-    const names = (await te.engine.history(runId)).flatMap((e) => (e.type === "ActivityScheduled" ? [e.payload.name] : []));
+    const names = (await te.engine.history(runId)).flatMap((e) =>
+      e.type === "ActivityScheduled" ? [e.payload.name] : [],
+    );
     expect(names.slice(-2)).toEqual(["refundCard", "releaseStock"]);
   });
 

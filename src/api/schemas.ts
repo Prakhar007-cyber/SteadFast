@@ -48,7 +48,12 @@ export class ApiError extends Error {
 export function parse<T>(schema: z.ZodType<T>, value: unknown): T {
   const result = schema.safeParse(value);
   if (!result.success) {
-    throw new ApiError(400, "VALIDATION", "request validation failed", result.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+    throw new ApiError(
+      400,
+      "VALIDATION",
+      "request validation failed",
+      result.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+    );
   }
   return result.data;
 }

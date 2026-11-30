@@ -63,7 +63,9 @@ const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 /** JSON with sorted keys, so {a,b} and {b,a} compare equal. */
 function canonical(v: unknown): string {
   return JSON.stringify(v, (_k, val) =>
-    val && typeof val === "object" && !Array.isArray(val) ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => a.localeCompare(b))) : val,
+    val && typeof val === "object" && !Array.isArray(val)
+      ? Object.fromEntries(Object.entries(val).sort(([a], [b]) => a.localeCompare(b)))
+      : val,
   );
 }
 
@@ -81,7 +83,11 @@ export async function verifyWorkflow(o: VerifyOptions): Promise<VerifyReport> {
     };
   }
   const leaseMs = o.leaseMs ?? 300;
-  const engine = new Engine(o.pool, { workflows: o.registry.workflows, activities, leaseMs, pollMs: 10, timerScale: o.timerScale ?? 0.0001 }, false);
+  const engine = new Engine(
+    o.pool,
+    { workflows: o.registry.workflows, activities, leaseMs, pollMs: 10, timerScale: o.timerScale ?? 0.0001 },
+    false,
+  );
   const timeoutMs = o.runTimeoutMs ?? 30_000;
 
   /** Runs one scenario. crashAt = null means "no crash, just record the points". */
@@ -99,7 +105,13 @@ export async function verifyWorkflow(o: VerifyOptions): Promise<VerifyReport> {
     const started = Date.now();
     const { runId } = await engine.start(o.workflowType, o.input, { tenantId: tenant });
     for (const s of o.signals ?? []) await engine.signal(runId, s.name, s.payload);
-    const w1 = engine.startWorker({ tenantId: tenant, concurrency: 1, crashHook: hook, runScheduler: false, reaperIntervalMs: 50 });
+    const w1 = engine.startWorker({
+      tenantId: tenant,
+      concurrency: 1,
+      crashHook: hook,
+      runScheduler: false,
+      reaperIntervalMs: 50,
+    });
     let run = (await engine.getRun(runId))!;
     while (run.status === "running" && !w1.dead && Date.now() - started < timeoutMs) {
       await sleep(10);
@@ -114,11 +126,20 @@ export async function verifyWorkflow(o: VerifyOptions): Promise<VerifyReport> {
       await w2.stop();
     }
     await w1.stop(0);
-    return { tenant, runId, run, hits, crashed: crashed as CrashPointInfo | null, recoveryMs, durationMs: Date.now() - started };
+    return {
+      tenant,
+      runId,
+      run,
+      hits,
+      crashed: crashed as CrashPointInfo | null,
+      recoveryMs,
+      durationMs: Date.now() - started,
+    };
   }
 
   const base = await scenario(null);
-  if (base.run.status === "running") throw new Error(`baseline run did not finish within ${timeoutMs}ms (does it wait for a signal? pass --signals)`);
+  if (base.run.status === "running")
+    throw new Error(`baseline run did not finish within ${timeoutMs}ms (does it wait for a signal? pass --signals)`);
   const baseOutput = base.run.status === "completed" ? base.run.result : base.run.error;
   const baseExec = executions.get(base.runId) ?? 0;
   const baseRuns = (await runsOf(o.pool, base.tenant)).length;
@@ -136,8 +157,10 @@ export async function verifyWorkflow(o: VerifyOptions): Promise<VerifyReport> {
       } else {
         violations.push(...(await checkInvariants(o.pool, s.tenant, baseRuns)));
         const output = s.run.status === "completed" ? s.run.result : s.run.error;
-        if (s.run.status !== base.run.status) violations.push(`status ${s.run.status}, baseline was ${base.run.status}`);
-        else if (canonical(output) !== canonical(baseOutput)) violations.push("final output differs from crash-free output");
+        if (s.run.status !== base.run.status)
+          violations.push(`status ${s.run.status}, baseline was ${base.run.status}`);
+        else if (canonical(output) !== canonical(baseOutput))
+          violations.push("final output differs from crash-free output");
       }
       const learned = base.hits[i - 1]!;
       const at = s.crashed ?? learned;
@@ -158,7 +181,13 @@ export async function verifyWorkflow(o: VerifyOptions): Promise<VerifyReport> {
 
   return {
     workflowType: o.workflowType,
-    baseline: { status: base.run.status, output: baseOutput, executions: baseExec, crashPoints: base.hits, durationMs: base.durationMs },
+    baseline: {
+      status: base.run.status,
+      output: baseOutput,
+      executions: baseExec,
+      crashPoints: base.hits,
+      durationMs: base.durationMs,
+    },
     scenarios,
     passed: scenarios.every((s) => s.pass),
     totalMs: Date.now() - t0,
@@ -173,10 +202,14 @@ async function runsOf(pool: Pool, tenant: string): Promise<RunRow[]> {
 export async function checkInvariants(pool: Pool, tenant: string, expectedRuns?: number): Promise<string[]> {
   const violations: string[] = [];
   const runs = await runsOf(pool, tenant);
-  if (expectedRuns !== undefined && runs.length !== expectedRuns) violations.push(`${runs.length} runs created, baseline created ${expectedRuns}`);
+  if (expectedRuns !== undefined && runs.length !== expectedRuns)
+    violations.push(`${runs.length} runs created, baseline created ${expectedRuns}`);
   for (const run of runs) violations.push(...historyViolations(run.run_id, await loadHistory(pool, run.run_id)));
-  const leftover = await pool.query<{ n: number }>("SELECT count(*)::int AS n FROM tasks WHERE tenant_id = $1", [tenant]);
-  if (leftover.rows[0]!.n > 0 && runs.every((r) => r.status !== "running")) violations.push(`${leftover.rows[0]!.n} orphaned task(s) left in the queue`);
+  const leftover = await pool.query<{ n: number }>("SELECT count(*)::int AS n FROM tasks WHERE tenant_id = $1", [
+    tenant,
+  ]);
+  if (leftover.rows[0]!.n > 0 && runs.every((r) => r.status !== "running"))
+    violations.push(`${leftover.rows[0]!.n} orphaned task(s) left in the queue`);
   return violations;
 }
 
@@ -194,7 +227,8 @@ export function historyViolations(runId: string, history: HistoryEvent[]): strin
     if (e.type === "TimerFired") bump(`timer fired #${p.cmdId}`);
     if (e.type === "ChildWorkflowCompleted" || e.type === "ChildWorkflowFailed") bump(`child result #${p.cmdId}`);
     if (e.type === "CompensationCompleted") bump(`compensation for #${p.compensationOf}`);
-    if (e.type === "WorkflowCompleted" || e.type === "WorkflowFailed" || e.type === "WorkflowCancelled") bump("terminal event");
+    if (e.type === "WorkflowCompleted" || e.type === "WorkflowFailed" || e.type === "WorkflowCancelled")
+      bump("terminal event");
   }
   for (const [key, n] of counts) if (n > 1) out.push(`${runId}: ${key} recorded ${n} times`);
   return out;

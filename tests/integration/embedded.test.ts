@@ -29,13 +29,24 @@ afterAll(async () => {
 
 describe("embedded mode", () => {
   it("boots several instances concurrently on an empty database and runs workflows", async () => {
-    const boot = () => createEngine({ connectionString: freshUrl, workflows: { signupWorkflow }, activities, timerScale: 0.01, pollMs: 10 });
+    const boot = () =>
+      createEngine({
+        connectionString: freshUrl,
+        workflows: { signupWorkflow },
+        activities,
+        timerScale: 0.01,
+        pollMs: 10,
+      });
     engines = await Promise.all([boot(), boot(), boot()]);
     const applied = await engines[0]!.pool.query("SELECT count(*)::int AS n FROM schema_migrations");
     expect(applied.rows[0].n).toBe(1);
 
     engines.forEach((e) => e.startWorker({ concurrency: 2 }));
-    const { runId } = await engines[1]!.start("signupWorkflow", { email: "ana@example.com" }, { idempotencyKey: "signup-ana" });
+    const { runId } = await engines[1]!.start(
+      "signupWorkflow",
+      { email: "ana@example.com" },
+      { idempotencyKey: "signup-ana" },
+    );
     const run = await engines[2]!.waitForResult(runId);
     expect(run.result).toEqual({ userId: "user-ana" });
   });

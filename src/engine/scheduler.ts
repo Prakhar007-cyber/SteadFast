@@ -43,7 +43,15 @@ export async function createSchedule(db: Queryable, s: ScheduleInput): Promise<S
   const res = await db.query<ScheduleRow>(
     `INSERT INTO schedules (schedule_id, tenant_id, cron, workflow_type, input, enabled, next_run_at)
      VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING *`,
-    [s.scheduleId ?? `sched-${randomUUID().slice(0, 8)}`, s.tenantId ?? DEFAULT_TENANT, s.cron, s.workflowType, JSON.stringify(s.input ?? null), s.enabled ?? true, next],
+    [
+      s.scheduleId ?? `sched-${randomUUID().slice(0, 8)}`,
+      s.tenantId ?? DEFAULT_TENANT,
+      s.cron,
+      s.workflowType,
+      JSON.stringify(s.input ?? null),
+      s.enabled ?? true,
+      next,
+    ],
   );
   return res.rows[0]!;
 }
@@ -56,14 +64,25 @@ export async function listSchedules(db: Queryable, tenantId?: string): Promise<S
   return res.rows;
 }
 
-export async function updateSchedule(db: Queryable, id: string, patch: Partial<ScheduleInput> & { enabled?: boolean }): Promise<ScheduleRow> {
+export async function updateSchedule(
+  db: Queryable,
+  id: string,
+  patch: Partial<ScheduleInput> & { enabled?: boolean },
+): Promise<ScheduleRow> {
   const next = patch.cron ? nextFireTime(patch.cron, new Date()) : null;
   const res = await db.query<ScheduleRow>(
     `UPDATE schedules SET
        cron = coalesce($2, cron), workflow_type = coalesce($3, workflow_type),
        input = coalesce($4, input), enabled = coalesce($5, enabled), next_run_at = coalesce($6, next_run_at)
      WHERE schedule_id = $1 RETURNING *`,
-    [id, patch.cron ?? null, patch.workflowType ?? null, patch.input === undefined ? null : JSON.stringify(patch.input), patch.enabled ?? null, next],
+    [
+      id,
+      patch.cron ?? null,
+      patch.workflowType ?? null,
+      patch.input === undefined ? null : JSON.stringify(patch.input),
+      patch.enabled ?? null,
+      next,
+    ],
   );
   if (!res.rows[0]) throw new NotFoundError(`schedule ${id} not found`);
   return res.rows[0];

@@ -22,7 +22,11 @@ app.use(express.json());
 
 app.post("/signup", async (req, res) => {
   // Idempotency-Key makes double-clicks and client retries start only one workflow.
-  const { runId, created } = await engine.start("signupWorkflow", { email: req.body.email }, { idempotencyKey: req.header("idempotency-key") });
+  const { runId, created } = await engine.start(
+    "signupWorkflow",
+    { email: req.body.email },
+    { idempotencyKey: req.header("idempotency-key") },
+  );
   res.status(created ? 202 : 200).json({ runId, statusUrl: `/signup/${runId}` });
 });
 

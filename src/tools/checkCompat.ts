@@ -84,7 +84,10 @@ function payloadAt(history: HistoryEvent[], seq: number | null): unknown {
 
 /** A ready-to-paste suggestion for the most common fix. */
 export function versionHint(d: DivergenceDetails): string {
-  const changeId = (d.newCommand ?? d.historyEvent ?? "change").replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "").toLowerCase();
+  const changeId = (d.newCommand ?? d.historyEvent ?? "change")
+    .replace(/[^A-Za-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")
+    .toLowerCase();
   return [
     `Guard the change so runs started before the deploy keep the old path:`,
     `  if (ctx.getVersion("${changeId}", 0, 1) === 1) {`,
@@ -103,7 +106,10 @@ export function formatCompat(r: CompatReport): string {
         type: row.workflowType,
         status: row.status,
         events: row.events,
-        "new code": row.result === "compatible" ? c.green("OK") : c.red(row.result === "type-removed" ? "TYPE REMOVED" : "WOULD BREAK"),
+        "new code":
+          row.result === "compatible"
+            ? c.green("OK")
+            : c.red(row.result === "type-removed" ? "TYPE REMOVED" : "WOULD BREAK"),
       })),
     ),
   ];

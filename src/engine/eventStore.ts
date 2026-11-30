@@ -43,7 +43,9 @@ export async function loadHistory(db: Queryable, runId: string): Promise<History
     "SELECT seq, type, payload, created_at FROM workflow_events WHERE run_id = $1 ORDER BY seq",
     [runId],
   );
-  return res.rows.map((r) => ({ seq: r.seq, type: r.type, payload: r.payload, createdAt: r.created_at }) as HistoryEvent);
+  return res.rows.map(
+    (r) => ({ seq: r.seq, type: r.type, payload: r.payload, createdAt: r.created_at }) as HistoryEvent,
+  );
 }
 
 export async function getRun(db: Queryable, runId: string): Promise<RunRow | null> {

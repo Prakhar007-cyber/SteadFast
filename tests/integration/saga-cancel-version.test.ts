@@ -22,10 +22,12 @@ async function waitForEvent(t: TestEngine, runId: string, type: string) {
 describe("sagas, cancellation and versioning", () => {
   it("compensates completed steps as durable activities when a later step fails", async () => {
     const calls: string[] = [];
-    const record = (name: string): ActivityFn => async () => {
-      calls.push(name);
-      return name;
-    };
+    const record =
+      (name: string): ActivityFn =>
+      async () => {
+        calls.push(name);
+        return name;
+      };
     const order = async (ctx: WorkflowContext) => {
       await ctx.activity("reserveStock");
       ctx.onFailure(() => ctx.activity("releaseStock"));
@@ -67,7 +69,9 @@ describe("sagas, cancellation and versioning", () => {
     expect((await te.engine.getRun(runId))!.status).toBe("cancelled");
     expect((await te.engine.getRun(childId))!.status).toBe("cancelled");
     expect(await eventTypes(te.engine, childId)).toContain("WorkflowCancelled");
-    const leftover = await te.engine.pool.query("SELECT count(*)::int AS n FROM tasks WHERE run_id = ANY($1)", [[runId, childId]]);
+    const leftover = await te.engine.pool.query("SELECT count(*)::int AS n FROM tasks WHERE run_id = ANY($1)", [
+      [runId, childId],
+    ]);
     expect(leftover.rows[0].n).toBe(0);
     expect(await te.engine.cancel(runId)).toBe(false); // second cancel is a no-op
   });
@@ -112,7 +116,8 @@ describe("sagas, cancellation and versioning", () => {
       return "v1-path";
     };
     const noop: ActivityFn = async () => null;
-    const completions = async (runId: string) => (await eventTypes(te!.engine, runId)).filter((t) => t === "ActivityCompleted").length;
+    const completions = async (runId: string) =>
+      (await eventTypes(te!.engine, runId)).filter((t) => t === "ActivityCompleted").length;
     te = await testEngine({ wf: v1 }, { A: noop, B: noop, C: noop });
     const oldRun = await te.start("wf");
     te.worker();

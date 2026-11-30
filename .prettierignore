@@ -1,0 +1,5 @@
+node_modules
+lint-samples
+docs
+*.md
+package-lock.json

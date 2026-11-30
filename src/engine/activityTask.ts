@@ -45,18 +45,28 @@ export async function runActivityTask(deps: TaskDeps, task: TaskRow): Promise<vo
       return;
     }
     if (outcome.ok) {
-      await appendEvents(tx, run, [{ type: "ActivityCompleted", payload: { cmdId, result: outcome.result ?? null, attempt: task.attempt, startedAt } }]);
+      await appendEvents(tx, run, [
+        {
+          type: "ActivityCompleted",
+          payload: { cmdId, result: outcome.result ?? null, attempt: task.attempt, startedAt },
+        },
+      ]);
       await completeTask(tx, task, deps.workerId);
       await enqueueWorkflowTask(tx, run.run_id, run.tenant_id);
     } else if (shouldRetry(options.retry, outcome.error, task.attempt)) {
       const delayMs = backoffDelayMs(options.retry, task.attempt);
       await appendEvents(tx, run, [
-        { type: "ActivityRetryScheduled", payload: { cmdId, error: outcome.error, attempt: task.attempt, delayMs, startedAt } },
+        {
+          type: "ActivityRetryScheduled",
+          payload: { cmdId, error: outcome.error, attempt: task.attempt, delayMs, startedAt },
+        },
       ]);
       await rescheduleTask(tx, task, deps.workerId, task.attempt + 1, delayMs);
       deps.metrics.activityRetries++;
     } else {
-      await appendEvents(tx, run, [{ type: "ActivityFailed", payload: { cmdId, error: outcome.error, attempt: task.attempt, startedAt } }]);
+      await appendEvents(tx, run, [
+        { type: "ActivityFailed", payload: { cmdId, error: outcome.error, attempt: task.attempt, startedAt } },
+      ]);
       await completeTask(tx, task, deps.workerId);
       await enqueueWorkflowTask(tx, run.run_id, run.tenant_id);
       deps.metrics.activityFailures++;
@@ -67,9 +77,16 @@ export async function runActivityTask(deps: TaskDeps, task: TaskRow): Promise<vo
 }
 
 /** Runs the handler with a start-to-close timeout. Never throws; returns ok/error. */
-async function execute(deps: TaskDeps, task: TaskRow, name: string, input: unknown, options: ActivityOptions): Promise<Outcome> {
+async function execute(
+  deps: TaskDeps,
+  task: TaskRow,
+  name: string,
+  input: unknown,
+  options: ActivityOptions,
+): Promise<Outcome> {
   const handler = deps.registry.activities[name];
-  if (!handler) return { ok: false, error: toErrorInfo(new NonRetryableError(`no activity registered with name "${name}"`)) };
+  if (!handler)
+    return { ok: false, error: toErrorInfo(new NonRetryableError(`no activity registered with name "${name}"`)) };
 
   const controller = new AbortController();
   const ctx: ActivityContext = {

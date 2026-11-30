@@ -83,7 +83,11 @@ export class LeaseLostError extends Error {
 
 export function toErrorInfo(err: unknown): ErrorInfo {
   if (err instanceof Error) {
-    return { name: err.name, message: err.message, ...(err instanceof NonRetryableError ? { nonRetryable: true } : {}) };
+    return {
+      name: err.name,
+      message: err.message,
+      ...(err instanceof NonRetryableError ? { nonRetryable: true } : {}),
+    };
   }
   return { name: "Error", message: String(err) };
 }

@@ -73,18 +73,23 @@ export interface ClaimOptions {
  * Claims one task in a short transaction:
  *  1. pick a candidate: due, unleased, its tenant under its limit, least-busy tenant first,
  *     skipping rows other workers have locked (SKIP LOCKED);
- *  2. take a per-tenant advisory lock and RE-COUNT that tenant's leases. Step 1 alone is racy:
- *     two workers could both see "0 of 1 in use" and both claim. The advisory lock serialises
- *     the check-then-lease for one tenant, so the limit is exact; other tenants are unaffected;
+ *  2. if the tenant has an EXPLICIT limit (a row in `tenants`), take a per-tenant advisory lock
+ *     and RE-COUNT that tenant's leases. Step 1 alone is racy: two workers could both see
+ *     "0 of 1 in use" and both claim. The advisory lock serialises the check-then-lease for that
+ *     tenant, so explicit limits are exact. Tenants on the default limit skip this step (it would
+ *     serialise every claim of a busy tenant through one lock, which the benchmark showed kills
+ *     scaling); for them the default limit is a soft guard that concurrent claims can overshoot
+ *     by at most the number of workers claiming at the same instant;
  *  3. set the lease and commit.
  */
 export async function claimTask(pool: Pool, o: ClaimOptions): Promise<TaskRow | null> {
   return withTx(pool, async (tx) => {
-    const picked = await tx.query<{ task_id: string; tenant_id: string; lim: number }>(
+    const picked = await tx.query<{ task_id: string; tenant_id: string; lim: number; explicit: boolean }>(
       `WITH busy AS (
          SELECT tenant_id, count(*)::int AS n FROM tasks WHERE lease_owner IS NOT NULL GROUP BY tenant_id
        )
-       SELECT t.task_id, t.tenant_id, coalesce(tn.max_concurrency, $3)::int AS lim FROM tasks t
+       SELECT t.task_id, t.tenant_id, coalesce(tn.max_concurrency, $3)::int AS lim, tn.tenant_id IS NOT NULL AS explicit
+       FROM tasks t
        LEFT JOIN busy b ON b.tenant_id = t.tenant_id
        LEFT JOIN tenants tn ON tn.tenant_id = t.tenant_id
        WHERE t.lease_owner IS NULL
@@ -99,12 +104,14 @@ export async function claimTask(pool: Pool, o: ClaimOptions): Promise<TaskRow | 
     );
     const candidate = picked.rows[0];
     if (!candidate) return null;
-    await tx.query("SELECT pg_advisory_xact_lock(hashtext('steadfast-tenant:' || $1))", [candidate.tenant_id]);
-    const inUse = await tx.query<{ n: number }>(
-      "SELECT count(*)::int AS n FROM tasks WHERE tenant_id = $1 AND lease_owner IS NOT NULL",
-      [candidate.tenant_id],
-    );
-    if (inUse.rows[0]!.n >= candidate.lim) return null; // lost the race for the last slot
+    if (candidate.explicit) {
+      await tx.query("SELECT pg_advisory_xact_lock(hashtext('steadfast-tenant:' || $1))", [candidate.tenant_id]);
+      const inUse = await tx.query<{ n: number }>(
+        "SELECT count(*)::int AS n FROM tasks WHERE tenant_id = $1 AND lease_owner IS NOT NULL",
+        [candidate.tenant_id],
+      );
+      if (inUse.rows[0]!.n >= candidate.lim) return null; // lost the race for the last slot
+    }
     const res = await tx.query<TaskRow>(
       `UPDATE tasks SET lease_owner = $2, lease_expires_at = now() + $3::float8 * interval '1 millisecond'
        WHERE task_id = $1
@@ -132,7 +139,13 @@ export async function releaseTask(db: Queryable, task: TaskRow, workerId: string
 }
 
 /** Activity retry: same task row, next attempt number, due after the backoff delay. */
-export async function rescheduleTask(tx: Tx, task: TaskRow, workerId: string, attempt: number, delayMs: number): Promise<void> {
+export async function rescheduleTask(
+  tx: Tx,
+  task: TaskRow,
+  workerId: string,
+  attempt: number,
+  delayMs: number,
+): Promise<void> {
   const res = await tx.query(
     `UPDATE tasks SET lease_owner = NULL, lease_expires_at = NULL, attempt = $3,
             run_at = now() + $4::float8 * interval '1 millisecond'
@@ -153,7 +166,13 @@ export async function renewLeases(db: Queryable, workerId: string, taskIds: stri
 }
 
 /** Activity heartbeat: store progress details and extend the lease. */
-export async function recordHeartbeat(db: Queryable, task: TaskRow, workerId: string, details: unknown, leaseMs: number) {
+export async function recordHeartbeat(
+  db: Queryable,
+  task: TaskRow,
+  workerId: string,
+  details: unknown,
+  leaseMs: number,
+) {
   await db.query(
     `UPDATE tasks SET heartbeat_details = $3, lease_expires_at = now() + $4::float8 * interval '1 millisecond'
      WHERE task_id = $1 AND lease_owner = $2`,

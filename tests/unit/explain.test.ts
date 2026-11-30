@@ -8,8 +8,12 @@ const T0 = Date.UTC(2026, 0, 1);
 let seq = 0;
 const at = (ms: number) => new Date(T0 + ms);
 const iso = (ms: number) => at(ms).toISOString();
-const ev = (ms: number, type: string, payload: object) => ({ seq: ++seq, type, payload, createdAt: at(ms) }) as HistoryEvent;
-const opts = { startToCloseTimeoutMs: 1000, retry: { maxAttempts: 3, initialIntervalMs: 100, backoffCoefficient: 2, maxIntervalMs: 1000, nonRetryableErrors: [] } };
+const ev = (ms: number, type: string, payload: object) =>
+  ({ seq: ++seq, type, payload, createdAt: at(ms) }) as HistoryEvent;
+const opts = {
+  startToCloseTimeoutMs: 1000,
+  retry: { maxAttempts: 3, initialIntervalMs: 100, backoffCoefficient: 2, maxIntervalMs: 1000, nonRetryableErrors: [] },
+};
 const timeout = { name: "UpstreamTimeout", message: "slow" };
 
 function orderHistory(): HistoryEvent[] {
@@ -61,7 +65,12 @@ describe("explain", () => {
       ev(50, "ActivityCompleted", { cmdId: 1, result: 1, attempt: 1, startedAt: iso(20) }),
       ev(60, "CompensationRegistered", { cmdId: 2 }),
       ev(60, "ActivityScheduled", { cmdId: 3, name: "bookHotel", input: {}, options: opts }),
-      ev(90, "ActivityFailed", { cmdId: 3, error: { name: "NonRetryableError", message: "sold out" }, attempt: 1, startedAt: iso(70) }),
+      ev(90, "ActivityFailed", {
+        cmdId: 3,
+        error: { name: "NonRetryableError", message: "sold out" },
+        attempt: 1,
+        startedAt: iso(70),
+      }),
       ev(100, "ActivityScheduled", { cmdId: 4, name: "cancelFlight", input: {}, options: opts, compensationFor: 2 }),
       ev(150, "ActivityCompleted", { cmdId: 4, result: 1, attempt: 1, startedAt: iso(110) }),
       ev(160, "CompensationCompleted", { cmdId: 5, compensationOf: 2, ok: true }),

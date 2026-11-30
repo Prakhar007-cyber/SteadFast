@@ -50,7 +50,15 @@ export interface RunModel {
   signals: Array<{ name: string; at: number }>;
 }
 
-const PROGRESS = new Set(["WorkflowStarted", "ActivityCompleted", "ActivityFailed", "TimerFired", "SignalReceived", "ChildWorkflowCompleted", "ChildWorkflowFailed"]);
+const PROGRESS = new Set([
+  "WorkflowStarted",
+  "ActivityCompleted",
+  "ActivityFailed",
+  "TimerFired",
+  "SignalReceived",
+  "ChildWorkflowCompleted",
+  "ChildWorkflowFailed",
+]);
 
 export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
   const started = history[0];
@@ -65,8 +73,17 @@ export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
 
   const add = (e: HistoryEvent, cmdId: number, s: Partial<Step> & Pick<Step, "kind" | "name">) =>
     steps.set(cmdId, {
-      cmdId, scheduledSeq: e.seq, scheduledAt: e.createdAt.getTime(), endAt: null, status: "pending", attempts: [], backoffMs: 0,
-      durationMs: null, causedBy: progressStep.get(lastProgress.seq) ?? null, batch: lastProgress.seq, ...s,
+      cmdId,
+      scheduledSeq: e.seq,
+      scheduledAt: e.createdAt.getTime(),
+      endAt: null,
+      status: "pending",
+      attempts: [],
+      backoffMs: 0,
+      durationMs: null,
+      causedBy: progressStep.get(lastProgress.seq) ?? null,
+      batch: lastProgress.seq,
+      ...s,
     });
   const finish = (cmdId: number, at: Date, status: Step["status"]) => {
     const s = steps.get(cmdId);
@@ -83,7 +100,13 @@ export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
         add(e, e.payload.cmdId, { kind: "activity", name: e.payload.name, compensationFor: e.payload.compensationFor });
         break;
       case "TimerStarted":
-        add(e, e.payload.cmdId, e.payload.purpose === "sleep" ? { kind: "timer", name: `sleep(${e.payload.durationMs}ms)` } : { kind: "signal", name: e.payload.signalName ?? "signal" });
+        add(
+          e,
+          e.payload.cmdId,
+          e.payload.purpose === "sleep"
+            ? { kind: "timer", name: `sleep(${e.payload.durationMs}ms)` }
+            : { kind: "signal", name: e.payload.signalName ?? "signal" },
+        );
         break;
       case "ChildWorkflowStarted":
         add(e, e.payload.cmdId, { kind: "child", name: e.payload.workflowType, childRunId: e.payload.childRunId });
@@ -92,9 +115,15 @@ export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
       case "ActivityCompleted":
       case "ActivityFailed": {
         const s = steps.get(e.payload.cmdId);
-        s?.attempts.push({ n: e.payload.attempt, start: Date.parse(e.payload.startedAt), end: at, ...(e.type !== "ActivityCompleted" ? { error: e.payload.error } : {}) });
+        s?.attempts.push({
+          n: e.payload.attempt,
+          start: Date.parse(e.payload.startedAt),
+          end: at,
+          ...(e.type !== "ActivityCompleted" ? { error: e.payload.error } : {}),
+        });
         if (e.type === "ActivityRetryScheduled" && s) s.backoffMs += e.payload.delayMs;
-        if (e.type !== "ActivityRetryScheduled") finish(e.payload.cmdId, e.createdAt, e.type === "ActivityCompleted" ? "completed" : "failed");
+        if (e.type !== "ActivityRetryScheduled")
+          finish(e.payload.cmdId, e.createdAt, e.type === "ActivityCompleted" ? "completed" : "failed");
         break;
       }
       case "TimerFired": {
@@ -105,7 +134,9 @@ export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
       }
       case "SignalReceived": {
         signals.push({ name: e.payload.name, at });
-        const waiting = [...steps.values()].find((s) => s.kind === "signal" && s.name === e.payload.name && s.status === "pending");
+        const waiting = [...steps.values()].find(
+          (s) => s.kind === "signal" && s.name === e.payload.name && s.status === "pending",
+        );
         if (waiting) finish(waiting.cmdId, e.createdAt, "received");
         break;
       }
@@ -128,7 +159,10 @@ export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
     }
     if (PROGRESS.has(e.type)) {
       const cmdId = (e.payload as { cmdId?: number }).cmdId;
-      const signalStep = e.type === "SignalReceived" ? [...steps.values()].find((s) => s.kind === "signal" && s.endAt === at) : undefined;
+      const signalStep =
+        e.type === "SignalReceived"
+          ? [...steps.values()].find((s) => s.kind === "signal" && s.endAt === at)
+          : undefined;
       progressStep.set(e.seq, cmdId ?? signalStep?.cmdId ?? null);
       lastProgress = e;
     }
@@ -138,7 +172,11 @@ export function buildModel(runId: string, history: HistoryEvent[]): RunModel {
   const endAt = last.createdAt.getTime();
   // Walk causes backwards from whatever made the workflow finish (or its latest progress).
   const criticalPath: number[] = [];
-  for (let cur = progressStep.get(lastProgress.seq) ?? null; cur !== null && !criticalPath.includes(cur); cur = steps.get(cur)?.causedBy ?? null) {
+  for (
+    let cur = progressStep.get(lastProgress.seq) ?? null;
+    cur !== null && !criticalPath.includes(cur);
+    cur = steps.get(cur)?.causedBy ?? null
+  ) {
     criticalPath.unshift(cur);
   }
   return {

@@ -31,7 +31,13 @@ export interface ActivityOptions {
 
 export interface EventPayloads {
   WorkflowStarted: { workflowType: string; input: unknown; randomSeed: number; parentRunId: string | null };
-  ActivityScheduled: { cmdId: number; name: string; input: unknown; options: ActivityOptions; compensationFor?: number };
+  ActivityScheduled: {
+    cmdId: number;
+    name: string;
+    input: unknown;
+    options: ActivityOptions;
+    compensationFor?: number;
+  };
   ActivityCompleted: { cmdId: number; result: unknown; attempt: number; startedAt: string };
   ActivityFailed: { cmdId: number; error: ErrorInfo; attempt: number; startedAt: string };
   ActivityRetryScheduled: { cmdId: number; error: ErrorInfo; attempt: number; delayMs: number; startedAt: string };

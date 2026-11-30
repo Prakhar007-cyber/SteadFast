@@ -35,14 +35,28 @@ export async function createRun(tx: Tx, o: StartOptions): Promise<RunRow | null>
      VALUES ($1, $2, $3, 'running', $4, $5, $6, $7, $8)
      ON CONFLICT (tenant_id, idempotency_key) WHERE idempotency_key IS NOT NULL DO NOTHING
      RETURNING *`,
-    [runId, tenantId, o.workflowType, JSON.stringify(o.input ?? null), o.parentRunId ?? null, o.parentCmdId ?? null, o.idempotencyKey ?? null, o.retryOf ?? null],
+    [
+      runId,
+      tenantId,
+      o.workflowType,
+      JSON.stringify(o.input ?? null),
+      o.parentRunId ?? null,
+      o.parentCmdId ?? null,
+      o.idempotencyKey ?? null,
+      o.retryOf ?? null,
+    ],
   );
   const run = res.rows[0];
   if (!run) return null;
   await appendEvents(tx, run, [
     {
       type: "WorkflowStarted",
-      payload: { workflowType: o.workflowType, input: o.input ?? null, randomSeed: randomInt(2 ** 31), parentRunId: o.parentRunId ?? null },
+      payload: {
+        workflowType: o.workflowType,
+        input: o.input ?? null,
+        randomSeed: randomInt(2 ** 31),
+        parentRunId: o.parentRunId ?? null,
+      },
     },
   ]);
   await enqueueWorkflowTask(tx, run.run_id, tenantId);
@@ -73,7 +87,12 @@ export async function closeRun(tx: Tx, run: RunRow, parent: RunRow | null, outco
   await tx.query(
     `UPDATE workflow_runs SET status = $2, result = $3, error = $4, closed_at = now(), updated_at = now(), last_error = NULL
      WHERE run_id = $1`,
-    [run.run_id, outcome.status, outcome.status === "completed" ? JSON.stringify(outcome.result ?? null) : null, outcome.status === "failed" ? JSON.stringify(outcome.error) : null],
+    [
+      run.run_id,
+      outcome.status,
+      outcome.status === "completed" ? JSON.stringify(outcome.result ?? null) : null,
+      outcome.status === "failed" ? JSON.stringify(outcome.error) : null,
+    ],
   );
   run.status = outcome.status;
   // The current workflow task is acknowledged by the caller; everything else for this run is obsolete.
@@ -81,8 +100,14 @@ export async function closeRun(tx: Tx, run: RunRow, parent: RunRow | null, outco
   if (parent && parent.status === "running" && run.parent_cmd_id !== null) {
     await appendEvents(tx, parent, [
       outcome.status === "completed"
-        ? { type: "ChildWorkflowCompleted", payload: { cmdId: run.parent_cmd_id, childRunId: run.run_id, result: outcome.result ?? null } }
-        : { type: "ChildWorkflowFailed", payload: { cmdId: run.parent_cmd_id, childRunId: run.run_id, error: outcome.error } },
+        ? {
+            type: "ChildWorkflowCompleted",
+            payload: { cmdId: run.parent_cmd_id, childRunId: run.run_id, result: outcome.result ?? null },
+          }
+        : {
+            type: "ChildWorkflowFailed",
+            payload: { cmdId: run.parent_cmd_id, childRunId: run.run_id, error: outcome.error },
+          },
     ]);
     await enqueueWorkflowTask(tx, parent.run_id, parent.tenant_id);
   }
@@ -114,7 +139,14 @@ async function cancelLockedRun(tx: Tx, run: RunRow, parent: RunRow | null, reaso
   await tx.query("DELETE FROM tasks WHERE run_id = $1", [run.run_id]);
   if (notifyParent && parent && parent.status === "running" && run.parent_cmd_id !== null) {
     await appendEvents(tx, parent, [
-      { type: "ChildWorkflowFailed", payload: { cmdId: run.parent_cmd_id, childRunId: run.run_id, error: { name: "CancelledError", message: reason } } },
+      {
+        type: "ChildWorkflowFailed",
+        payload: {
+          cmdId: run.parent_cmd_id,
+          childRunId: run.run_id,
+          error: { name: "CancelledError", message: reason },
+        },
+      },
     ]);
     await enqueueWorkflowTask(tx, parent.run_id, parent.tenant_id);
   }
@@ -139,7 +171,8 @@ export async function signalRun(pool: Pool, runId: string, name: string, payload
   await withTx(pool, async (tx) => {
     const run = await lockRun(tx, runId);
     if (!run) throw new NotFoundError(`run ${runId} not found`);
-    if (run.status !== "running") throw new ConflictError(`run ${runId} is ${run.status}; signals need a running workflow`);
+    if (run.status !== "running")
+      throw new ConflictError(`run ${runId} is ${run.status}; signals need a running workflow`);
     await appendEvents(tx, run, [{ type: "SignalReceived", payload: { name, payload: payload ?? null } }]);
     await enqueueWorkflowTask(tx, run.run_id, run.tenant_id);
   });
@@ -149,8 +182,14 @@ export async function signalRun(pool: Pool, runId: string, name: string, payload
 export async function retryFailedRun(pool: Pool, runId: string): Promise<{ runId: string }> {
   const run = await getRun(pool, runId);
   if (!run) throw new NotFoundError(`run ${runId} not found`);
-  if (run.status !== "failed") throw new ConflictError(`run ${runId} is ${run.status}; only failed runs can be retried`);
-  const started = await startWorkflow(pool, { workflowType: run.workflow_type, input: run.input, tenantId: run.tenant_id, retryOf: run.run_id });
+  if (run.status !== "failed")
+    throw new ConflictError(`run ${runId} is ${run.status}; only failed runs can be retried`);
+  const started = await startWorkflow(pool, {
+    workflowType: run.workflow_type,
+    input: run.input,
+    tenantId: run.tenant_id,
+    retryOf: run.run_id,
+  });
   return { runId: started.runId };
 }
 

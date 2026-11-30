@@ -78,8 +78,8 @@ describe("foundation", () => {
     const runId = randomUUID();
     await insertRun(runId);
     await pool.query("INSERT INTO workflow_events (run_id, seq, type) VALUES ($1, 1, 'A')", [runId]);
-    await expect(pool.query("INSERT INTO workflow_events (run_id, seq, type) VALUES ($1, 1, 'B')", [runId])).rejects.toThrow(
-      /duplicate key/,
-    );
+    await expect(
+      pool.query("INSERT INTO workflow_events (run_id, seq, type) VALUES ($1, 1, 'B')", [runId]),
+    ).rejects.toThrow(/duplicate key/);
   });
 });

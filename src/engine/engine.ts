@@ -89,7 +89,8 @@ export class Engine {
       const run = await getRun(this.pool, runId);
       if (!run) throw new Error(`run ${runId} not found`);
       if (run.status !== "running") return run;
-      if (Date.now() > deadline) throw new Error(`run ${runId} still running after ${timeoutMs}ms (last_error: ${run.last_error ?? "none"})`);
+      if (Date.now() > deadline)
+        throw new Error(`run ${runId} still running after ${timeoutMs}ms (last_error: ${run.last_error ?? "none"})`);
       await new Promise((r) => setTimeout(r, pollMs));
     }
   }
@@ -117,7 +118,8 @@ export class Engine {
   readonly schedules = {
     create: (s: schedules.ScheduleInput) => schedules.createSchedule(this.pool, s),
     list: (tenantId?: string) => schedules.listSchedules(this.pool, tenantId),
-    update: (id: string, patch: Partial<schedules.ScheduleInput> & { enabled?: boolean }) => schedules.updateSchedule(this.pool, id, patch),
+    update: (id: string, patch: Partial<schedules.ScheduleInput> & { enabled?: boolean }) =>
+      schedules.updateSchedule(this.pool, id, patch),
     remove: (id: string) => schedules.deleteSchedule(this.pool, id),
     tick: () => schedules.tickSchedules(this.pool),
   };
@@ -144,7 +146,12 @@ export class Engine {
 
 export async function createEngine(opts: EngineOptions): Promise<Engine> {
   const ownsPool = !opts.pool;
-  const pool = opts.pool ?? createPool(opts.connectionString ?? process.env.DATABASE_URL ?? "postgres://steadfast:steadfast@localhost:5433/steadfast", opts.poolSize ?? 20);
+  const pool =
+    opts.pool ??
+    createPool(
+      opts.connectionString ?? process.env.DATABASE_URL ?? "postgres://steadfast:steadfast@localhost:5433/steadfast",
+      opts.poolSize ?? 20,
+    );
   if (opts.migrate !== false) await migrate(pool);
   return new Engine(pool, opts, ownsPool);
 }

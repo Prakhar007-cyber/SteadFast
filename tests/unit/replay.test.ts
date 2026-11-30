@@ -49,7 +49,8 @@ describe("replay", () => {
   });
 
   it("replays Promise.all deterministically regardless of completion order", async () => {
-    const parallel = async (ctx: WorkflowContext) => Promise.all([ctx.activity("A"), ctx.activity("B"), ctx.activity("C")]);
+    const parallel = async (ctx: WorkflowContext) =>
+      Promise.all([ctx.activity("A"), ctx.activity("B"), ctx.activity("C")]);
     const first = await run(parallel, [started()]);
     expect(first.newEvents.map((e) => (e.payload as { name: string }).name)).toEqual(["A", "B", "C"]);
     const r = await run(parallel, [
@@ -97,7 +98,10 @@ describe("replay", () => {
     const r = await run(wf, [
       started(),
       scheduled(1, "A"),
-      { type: "ActivityFailed", payload: { cmdId: 1, error: { name: "Error", message: "down" }, attempt: 3, startedAt: "" } },
+      {
+        type: "ActivityFailed",
+        payload: { cmdId: 1, error: { name: "Error", message: "down" }, attempt: 3, startedAt: "" },
+      },
     ]);
     expect(r.outcome).toMatchObject({ status: "failed", error: { name: "ActivityFailure" } });
     expect(r.newEvents[0]!.type).toBe("WorkflowFailed");

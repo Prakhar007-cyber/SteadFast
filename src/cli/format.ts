@@ -8,7 +8,8 @@ const useColor = process.stdout.isTTY && !process.env.NO_COLOR;
 const wrap = (code: number) => (s: string) => (useColor ? `\x1b[${code}m${s}\x1b[0m` : s);
 export const c = { red: wrap(31), green: wrap(32), yellow: wrap(33), cyan: wrap(36), dim: wrap(2), bold: wrap(1) };
 
-const stripAnsi = (s: string) => s.replace(/\x1b\[[0-9;]*m/g, "");
+const ANSI = new RegExp(`${String.fromCharCode(27)}\\[[0-9;]*m`, "g"); // ESC [ ... m colour codes
+const stripAnsi = (s: string) => s.replace(ANSI, "");
 
 /** Prints rows as an aligned table. Columns are taken from the first row's keys. */
 export function table(rows: Array<Record<string, unknown>>): string {
