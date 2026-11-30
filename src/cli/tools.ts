@@ -6,6 +6,7 @@
 import { loadConfig } from "../config.ts";
 import { migrate } from "../db/migrate.ts";
 import { createPool, type Pool } from "../db/pool.ts";
+import { formatLint, lintPaths } from "../tools/lint.ts";
 import { verifyWorkflow, type VerifyReport } from "../tools/verify.ts";
 import { c, ms, table } from "./format.ts";
 import type { CliOptions } from "./index.ts";
@@ -45,6 +46,11 @@ export async function runTool(name: string, args: string[], opts: CliOptions): P
       if (process.stderr.isTTY) process.stderr.write("\r" + " ".repeat(40) + "\r");
       console.log(opts.json ? JSON.stringify(report, null, 2) : formatVerify(report));
       return report.passed ? 0 : 1;
+    }
+    case "lint": {
+      const result = lintPaths(args.length > 0 ? args : ["src/workflows"]);
+      console.log(opts.json ? JSON.stringify(result, null, 2) : formatLint(result));
+      return result.errors > 0 ? 1 : 0;
     }
     default:
       console.error(`unknown tool "${name}"`);

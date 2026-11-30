@@ -13,5 +13,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["src", "tests", "scripts", "examples", "lint-samples", "bin", "vitest.config.ts"]
+  "include": ["src", "tests", "scripts", "examples", "bin", "vitest.config.ts"]
 }
